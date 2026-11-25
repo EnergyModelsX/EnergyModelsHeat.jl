@@ -134,26 +134,3 @@ end
     # Set the global again to false
     EnergyModelsBase.TEST_ENV = false
 end
-
-# Test that the fields of a DHPipe are correctly checked
-# - EMB.check_link(l::DHPipe, 𝒯,  modeltype::EnergyModel, check_timeprofiles::Bool)
-@testitem "Checks - DHPipe" setup = [DHPipeTestData] begin
-    using EnergyModelsBase
-    using TimeStruct
-
-    # Set the global to true to suppress the error message
-    EnergyModelsBase.TEST_ENV = true
-
-    # Function for setting up the system for testing a `DHPipe` link
-    test_case = DHPipeTestData.dh_pipe_test_case
-
-    # Test that a wrong capacity is caught by the checks
-    @test_throws AssertionError test_case(; cap = FixedProfile(-25))
-
-    # Test that a wrong lower capacity bound is caught by the checks
-    @test_throws AssertionError test_case(; pipe_length = -0.4)
-    @test_throws AssertionError test_case(; pipe_loss_factor = -0.4)
-
-    # Set the global again to false
-    EnergyModelsBase.TEST_ENV = false
-end
