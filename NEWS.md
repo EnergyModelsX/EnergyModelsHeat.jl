@@ -1,5 +1,14 @@
 # Release Notes
 
+## Unversioned
+
+### Tests
+
+* Restructured the test set with one file and a single `@testitem` per element or abstract supertype.
+* Each file has the testsets *Check functions*, *Utility functions*, *Constructor methods*, and *Constraint implementation* with a case builder and expected values derived by hand.
+* Added the shared helper file `test/utils.jl` with the `@testsnippet` `TestUtils` (`TEST_ATOL`, `OPTIMIZER`, `≲`, `≳`, and `element_optimize`).
+* Bugs and missing checks found by the new tests are tested in their current behavior and marked with `FIXME`.
+
 ## Version 0.2.1 (2026-09-25)
 
 ### Bugfix when using `AbstractTES` and `RepresentativePeriods`
