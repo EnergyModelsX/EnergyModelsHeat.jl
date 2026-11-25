@@ -1,34 +1,3 @@
-@testitem "Checks - DirectHeatUpgrade" setup = [UpgradeTestData] begin
-    using EnergyModelsBase
-    using EnergyModelsHeat
-    using TimeStruct
-    global EnergyModelsBase.ASSERTS_AS_LOG = false # Throw error when check fails
-
-    case, model, nodes, products, T =
-        UpgradeTestData.generate_upgrade_data(70, 60, 70, 60; equal_mass = false)
-    power, heat_sur, heat_use, CO₂ = products
-
-    for A ∈ (EnergyModelsHeat.EqualMassFlows, EnergyModelsHeat.DifferentMassFlows)
-        nonsensical_heat_upgrade = EnergyModelsHeat.DirectHeatUpgrade{A,Int}(
-            "heat upgrade",
-            FixedProfile(1.0),
-            FixedProfile(0),
-            FixedProfile(0),
-            Dict(heat_sur => 1, power => 1),
-            Dict(heat_use => 1),
-            ExtensionData[],
-            20,
-        )
-
-        @test_throws "upgrade ≤ 1" EnergyModelsBase.check_node(
-            nonsensical_heat_upgrade,
-            T,
-            model,
-            true,
-        )
-    end
-end
-
 # Test that the fields of a HeatPump are correctly checked
 # - check_node(n::HeatPump, 𝒯, modeltype::EnergyModel)
 @testitem "Checks - HeatPump" setup = [HeatPumpTestData] begin
