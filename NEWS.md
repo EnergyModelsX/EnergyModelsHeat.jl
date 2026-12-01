@@ -10,6 +10,7 @@
 
 * Added the check `eff_carnot > 0` for `HeatPump` and let `cap_lower_bound(n)` return 0 if the field is `nothing`.
 * Added checks of `delta_t_min` and of the inputs and outputs of `HeatExchanger` and `DirectHeatUpgrade` and the accessors `heat_in_resource`, `heat_out_resource`, and `driving_force_resource` for heat exchangers.
+* Added the check that the supply temperature of a `DHPipe` is not below its ground temperature.
 
 ### Tests
 

@@ -296,6 +296,8 @@ This method checks that the *[`DHPipe`](@ref)* link is valid.
  - The field `cap` is required to be non-negative.
  - The field `pipe_length` is required to be non-negative.
  - The field `pipe_loss_factor` is required to be non-negative.
+ - The supply temperature of the field `resource_heat` is required to be greater than or
+   equal to the field `t_ground` for all time steps ``t ∈ \\mathcal{T}``.
 """
 function EMB.check_link(l::DHPipe, 𝒯, modeltype::EnergyModel, check_timeprofiles::Bool)
     @assert_or_log(
@@ -306,5 +308,9 @@ function EMB.check_link(l::DHPipe, 𝒯, modeltype::EnergyModel, check_timeprofi
     @assert_or_log(
         pipe_loss_factor(l) ≥ 0,
         "The pipeline loss factor must be non-negative."
+    )
+    @assert_or_log(
+        all(t_supply(l, t) ≥ t_ground(l, t) for t ∈ 𝒯),
+        "The supply temperature must be greater than or equal to the ground temperature."
     )
 end
