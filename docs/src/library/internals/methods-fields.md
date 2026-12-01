@@ -40,7 +40,7 @@ EMH.level_charge
 ```@docs
 EMH.heat_in_resource(::EMH.AbstractHeatExchanger)
 EMH.heat_out_resource(::EMH.AbstractHeatExchanger)
-EMH.driving_force_resource(::EMH.DirectHeatUpgrade)
+EMH.driving_force_resource(::DirectHeatUpgrade)
 ```
 
 ## [`PinchData`](@id lib-int-met_field-pinchdata)
