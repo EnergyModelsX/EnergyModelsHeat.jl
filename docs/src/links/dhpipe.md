@@ -38,7 +38,7 @@ Hence, it utilizes the same functions declared in `EnergyModelsBase`.
   If not specified, a `Linear` link is assumed.
   !!! note "Different formulations"
       The current implementation of links does not provide another formulation.
-      Our aim is in a later stage to allow the user to switch fast through different formulations to increase or decrese the complexity of the model.
+      Our aim is in a later stage to allow the user to switch fast through different formulations to increase or decrease the complexity of the model.
 
 ### [Additional fields](@id links-DHPipe-fields-new)
 
@@ -46,7 +46,7 @@ The following additional fields are included for [`DHPipe`](@ref) links:
 
 - **`cap::TimeProfile`** :\
   The maximum heat transport capacity of the pipe.
-  The value should be higer than the expected maximum heat demand for the load the given pipe segment is delivering heat to.
+  The value should be higher than the expected maximum heat demand for the load the given pipe segment is delivering heat to.
   If the link should contain investments through the application of [`EnergyModelsInvestments`](https://energymodelsx.github.io/EnergyModelsInvestments.jl/), it is important to note that you can only use `FixedProfile` or `StrategicProfile` for the capacity, but not `RepresentativeProfile` or `OperationalProfile`.
   In addition, all values have to be non-negative.
 - **`pipe_length::Float64`** :\
@@ -60,7 +60,7 @@ The following additional fields are included for [`DHPipe`](@ref) links:
   This loss factor is typically a factor of ten or more higher than the ``\lambda``-values given in [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
 - **`t_ground::TimeProfile`** :\
   The ground temperature in °C.
-  The gound temperature can be approximated with the ambient temperature.
+  The ground temperature can be approximated with the ambient temperature.
   It must not be above the supply temperature of `resource_heat` in any operational period, as the heat loss would otherwise be negative.
 - **`resource_heat::ResourceHeat`** :\
   The resource used by DHPipe, which has to be of type [`ResourceHeat`](@ref) and must be equal to a resource flowing out of a `to::Node` and into a `from::Node`.
@@ -83,7 +83,7 @@ with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id links-DHPipe-math-var)
 
@@ -97,7 +97,7 @@ The variables include:
 
 Both variable sets only include the specified `resource_heat` as resource through new methods for [`inputs`](@ref EnergyModelsBase.inputs) and [`outputs`](@ref EnergyModelsBase.outputs).
 
-In addition, [`DHPipe`](@ref) utilizes one of conditional variables for links:
+In addition, [`DHPipe`](@ref) utilizes one of the conditional variables for links:
 
 - [``\texttt{link\_cap\_inst}``](@extref man-opt_var-cap)
 

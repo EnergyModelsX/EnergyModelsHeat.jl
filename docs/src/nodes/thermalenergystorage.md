@@ -9,7 +9,7 @@ Additionally, thermal energy storage nodes allow for the definition of both char
 
 !!! danger "StorageBehavior for ThermalEnergyStorage"
     Thermal energy storage nodes can only utilize [`Cyclic`](@extref EnergyModelsBase.Cyclic) storage behaviors or the behavior `RecedingAccumulating` of *[EnergyModelsRecedingHorizon](https://energymodelsx.github.io/EnergyModelsRecedingHorizon.jl/stable/)*.
-    When using `RepresentativePeriods`, this is furthermore reduced to[`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative).
+    When using `RepresentativePeriods`, this is furthermore reduced to [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative).
     The reason for this limitation is that we have not yet implemented heat losses over a representative period.
 
 ## [Introduced type and its fields](@id nodes-TES-fields)
@@ -99,7 +99,7 @@ with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id nodes-TES-math-var)
 
@@ -285,7 +285,7 @@ We can distinguish the following cases:
 
 1. The first operational period (in the first representative period) in a strategic period (given by ``typeof(t_{prev}) = typeof(t_{rp, prev}) = nothing``).
    In this situation, the previous level is dependent on the chosen storage behavior.
-   In the default case of a [`Cyclic`](@extref EnergyModelsBase.Cyclic) behaviors, it is given by the last operational period of either the strategic or representative period:
+   In the default case of a [`Cyclic`](@extref EnergyModelsBase.Cyclic) behavior, it is given by the last operational period of either the strategic or representative period:
 
    ```math
    \begin{aligned}

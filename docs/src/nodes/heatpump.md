@@ -70,7 +70,7 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
   It is directly related to the temperature of the `output` resource corresponding to heat.
 
 - **`eff_carnot::TimeProfile`**:\
-  The Carnot efficiency is the ratio bnbetween the real and the Carnot COP, and hence, the relation between the maximum theoretical efficiency and the real efficiency of the heat pump.
+  The Carnot efficiency is the ratio between the real and the Carnot COP, and hence, the relation between the maximum theoretical efficiency and the real efficiency of the heat pump.
   The effective Carnot efficiency depends on the specific heat pump model as well as its operational conditions.
   It has to be in the range (0, 1].
 
@@ -80,11 +80,11 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
       However, the user can utilize the known temperature lifts to adjust the Carnot efficiency profile according to the technical specifications of the heat pump.
 
 - **`input_heat::Resource`**:\
-  The heat input resource corresponds to the lower temperature heat reservoir from which heat is transfered to a higher temperature.
+  The heat input resource corresponds to the lower temperature heat reservoir from which heat is transferred to a higher temperature.
   In most approaches, the input_heat is corresponding to the surrounding (*e.g.*, the air), but it can also correspond to a lower temperature water stream.
 
-- **`driving_force:Resource`**:\
-  The driving force resource provides the energy for transfering the heat from the lower temperature (given by `t_source`) to the higher temperature (given by `t_sink`).
+- **`driving_force::Resource`**:\
+  The driving force resource provides the energy for transferring the heat from the lower temperature (given by `t_source`) to the higher temperature (given by `t_sink`).
   The driving force is in general electricity.
 
 ## [Mathematical description](@id nodes-HeatPump-math)
@@ -98,7 +98,7 @@ with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id nodes-HeatPump-math-var)
 
@@ -179,7 +179,7 @@ The original constraints limiting the capacity to the installed capacity:
 and calling the subfunction `constraints_capacity_installed` to provide bounds for the variable ``\texttt{cap\_inst}[n, t]`` are still called within the function.
 
 The input flow constraint for a [`HeatPump`](@ref) node is calculated differently to a [`NetworkNode`](@extref EnergyModelsBase.NetworkNode) as the relationship between `heat_in_resource` and `driving_force_resource` is reflecting the COP of the heat pump.
-Since the input resources are specified via the fields `heat_in_resource` and `driving_force_resource`, and the conversion factors are calculated seperately, the field `inputs` is not required.
+Since the input resources are specified via the fields `heat_in_resource` and `driving_force_resource`, and the conversion factors are calculated separately, the field `inputs` is not required.
 The determination of conversion factors is achieved by extending the `constraints_flow_in` function, separating the calculation for the input flow of heat source and driving force.
 All temperatures are specified in degree Celsius, so the values must be converted into Kelvin by adding 273.15 °C.
 

@@ -12,7 +12,7 @@ It uses the same functions as `NetworkNode` in `EnergyModelsBase`.
 
 [`HeatExchanger`](@ref) are parametric types which allow for the inclusion of different `HeatExchangerAssumptions`.
 This approach is similar to the approach utilized for *[Storage in `EnergyModelsBase`](@extref EnergyModelsBase nodes-storage-phil-parametric)*.
-These assumption determine how the two streams behave towards each other.
+These assumptions determine how the two streams behave towards each other.
 The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of both streams is the same while the assumption [`DifferentMassFlows`](@ref) allows for differing mass flows, and hence, optimization of these flows.
 
 ### [Standard fields](@id nodes-HeatExchanger-fields-stand)
@@ -72,7 +72,7 @@ with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id nodes-HeatExchanger-math-var)
 

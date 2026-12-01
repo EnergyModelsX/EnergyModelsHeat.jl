@@ -10,7 +10,7 @@ Meanwhile, the actual best design is very much dependent on the application and 
 Although originally based on a manual procedure, mathematical optimization has since found its way into the heat integration community, and today many automated pinch location algorithms exist in the literature [DURAN1986, KRAVANJA1998, QUIRANTE2017, QUIRANTE2018, NIELSEN2019](@cite).
 
 The oldest and among the most well known pinch location algorithms is the transshipment model by Papoulias and Grossmann [PAPOULIAS1983](@cite).
-The transshipment model formulates the heat integration target as a linear program (LP) that lumps the individual stream contributions into heat residuals that cascades down the temperature intervals.
+The transshipment model formulates the heat integration target as a linear program (LP) that lumps the individual stream contributions into heat residuals that cascade down the temperature intervals.
 The maximum energy recovery (MER) design is the arrangement with the least hot utility supply (see Equations ``\eqref{eq:papoulias}`` and ``\eqref{eq:heatinterval}``).
 Though inherently more simplistic than the pinch location algorithms listed above, the transshipment model benefits from its auspicious linear formulation and favourable scaling.
 
@@ -26,7 +26,7 @@ Though inherently more simplistic than the pinch location algorithms listed abov
 \end{equation}
 ```
 
-where ``r_i`` are the heat residuals in temperature interval ``i``, M is total number of streams, and ``q_i`` is the surplus heat as given by
+where ``r_i`` are the heat residuals in temperature interval ``i``, M is the total number of streams, and ``q_i`` is the surplus heat as given by
 
 ```math
 \begin{equation}\label{eq:heatinterval}
@@ -40,7 +40,7 @@ The heat residual at a given temperature interval corresponds to the surplus hea
 ![Grand composite curve depicting the heat deficit region above pinch and heat surplus region below.](composite_curve.png)
 
 The transshipment model relies on temperatures and heat capacity flowrates being known and fixed throughout.
-In an optimization model, it would therefore make sense to nest the transshipment model in a separate subroutine that calculates the heat residuals prior to optimizaiton of the overall model.
+In an optimization model, it would therefore make sense to nest the transshipment model in a separate subroutine that calculates the heat residuals prior to optimization of the overall model.
 Although the model is normally applied to find the optimal use of heat utilities (minimize external utility consumption), the model has the advantage of mapping the residual heat present at different temperature intervals.
 In other words, the transshipment model can also be used to calculate the heat available or heat necessary at a given temperature.
 This can be useful in cases where we look at trans-process heat integration or heat recovery in different clusters.
