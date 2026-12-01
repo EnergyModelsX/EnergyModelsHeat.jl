@@ -1,4 +1,4 @@
-using Documenter, DocumenterCitations, DocumenterInterLinks, DocumenterMermaid
+using Documenter, DocumenterCitations, DocumenterInterLinks
 
 using TimeStruct
 using EnergyModelsBase
@@ -31,6 +31,7 @@ Documenter.makedocs(
         prettyurls = get(ENV, "CI", "false") == "true",
         edit_link = "main",
         assets = String[],
+        mathengine = Documenter.MathJax3(),
     ),
     modules = [EnergyModelsHeat],
     pages = [
@@ -66,8 +67,7 @@ Documenter.makedocs(
             ],
         ],
         "Background" => [
-            "Heat exchanger" => "background/background.md",
-            "Bio CHP" => "background/bio_chp.md",
+            "Heat integration" => "background/heat_integration.md",
         ],
     ],
     plugins = [links, bib],

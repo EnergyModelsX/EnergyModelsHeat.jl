@@ -8,6 +8,16 @@ These heat losses are in general very small, and in any case much smaller than t
 Losses in the return pipe can even be negative in twin pipes, as heat leaks from the supply to the return line.
 Pressure losses are also excluded in the current version of the model; however, pressure losses and the required pumping power are in general very small compared to the heat supply (see, *e.g.*, [KAUKO2022](@cite)).
 
+!!! warning "Heat loss"
+    The loss does not depend on the flow and the flow out of the pipe cannot become negative.
+    The lower bound of 0 of the link flows hence forces the heat entering the pipe to be at least as large as the heat loss in every operational period, *i.e.*:
+
+    ```math
+    \texttt{link\_in}[l, t, resource\_heat(l)] \geq \texttt{dh\_pipe\_loss}[l, t]
+    ```
+
+    The model is infeasible if the loss exceeds the capacity of the pipe.
+
 ## [Introduced type and its fields](@id links-DHPipe-fields)
 
 [`DHPipe`](@ref) is implemented as equivalent to an abstract type [`Link`](@extref EnergyModelsBase.Link).
@@ -45,12 +55,13 @@ The following additional fields are included for [`DHPipe`](@ref) links:
   It is hence advised to utilize, *e.g.* m as length unit for both.
 - **`pipe_loss_factor::Float64`** :\
   The heat loss factor from the fluid to the ground per meter pipe given in [W/(m K)], [kW/(m K)] or [MW/(m K)], depending on the applied unit for energy.
-  Typical values for heat loss coefficient ($\lambda$) for the insulation in district heating pipes can be found at the website of the DH pipe manufacturer [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
+  Typical values for heat loss coefficient (``\lambda``) for the insulation in district heating pipes can be found at the website of the DH pipe manufacturer [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
   The `pipe_loss_factor` applied in [`DHPipe`](@ref) is however an overall loss factor considering not just the insulation, but also the pipe geometry (see [KVALSVIK2018](@cite)).
-  This loss factor is typically a factor of ten or more higher than the $\lambda$-values given in [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
+  This loss factor is typically a factor of ten or more higher than the ``\lambda``-values given in [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
 - **`t_ground::TimeProfile`** :\
   The ground temperature in °C.
   The gound temperature can be approximated with the ambient temperature.
+  It must not be above the supply temperature of `resource_heat` in any operational period, as the heat loss would otherwise be negative.
 - **`resource_heat::ResourceHeat`** :\
   The resource used by DHPipe, which has to be of type [`ResourceHeat`](@ref) and must be equal to a resource flowing out of a `to::Node` and into a `from::Node`.
   [`ResourceHeat`](@ref) contains the supply and (optionally) return temperature applied in the district heating network.
@@ -142,10 +153,3 @@ In addition, the heat energy flowing in to the pipe should not exceed the maximu
 ```math
 \texttt{flow\_in}[l, t, resource\_heat(l)] \leq \texttt{link\_cap\_inst}[l, t]
 ```
-
-!!! warning "Heat loss"
-    To make sure that the amount of heat flowing out of the pipe does not become negative, the heat losses occurring in the pipe should not be higher than the amount of heat entering the pipe, *i.e.*:
-
-    ```math
-    \texttt{flow\_in}[l, t, resource\_heat(l)] > \texttt{dh\_pipe\_loss}[l, t]
-    ```

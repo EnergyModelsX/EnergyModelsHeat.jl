@@ -55,6 +55,7 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
 - **`cap_lower_bound::Real`**:\
   The lower bound for the capacity is the minimum operating point of the `HeatPump`.
   It can be included for limiting the flexibility of the heat pump.
+  It has to be in the range [0, 1], and a value of `nothing` corresponds to a lower bound of 0.
 
   !!! warning "Lower capacity bound"
       The current implementation requires that the heat pump operates in all operational periods if `cap_lower_bound > 0`.
@@ -71,6 +72,7 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
 - **`eff_carnot::TimeProfile`**:\
   The Carnot efficiency is the ratio bnbetween the real and the Carnot COP, and hence, the relation between the maximum theoretical efficiency and the real efficiency of the heat pump.
   The effective Carnot efficiency depends on the specific heat pump model as well as its operational conditions.
+  It has to be in the range (0, 1].
 
   !!! info "Usage dependent efficiencies"
       The capacity use cannot be included as an influencing factor on the Carnot efficiency as it is implemented as an optimization variable.
@@ -160,7 +162,7 @@ These standard constraints are:
       It also takes into account potential operational scenarios and their probability as well as representative periods.
 
 - `constraints_ext_data`:\
-  This function is only called for specified data of the storage node, see above.
+  This function is only called for specified data of the node, see above.
 
 The `constraints_capacity` function is extended by implementing the lower capacity bound to limit the lowest possible capacity use:
 

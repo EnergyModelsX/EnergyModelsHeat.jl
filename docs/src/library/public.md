@@ -6,7 +6,6 @@
 EnergyModelsHeat
 ```
 
-
 ## [`Resource` types](@id lib-pub-res-types)
 
 ```@docs

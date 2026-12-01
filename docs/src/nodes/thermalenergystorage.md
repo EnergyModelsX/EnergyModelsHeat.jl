@@ -8,7 +8,7 @@ However, it is a reasonable approximation that at least reflects the dependence 
 Additionally, thermal energy storage nodes allow for the definition of both charge and discharge rate.
 
 !!! danger "StorageBehavior for ThermalEnergyStorage"
-    Thermal energy storage nodes can only utilize [`Cyclic`](@extref EnergyModelsBase.Cyclic) storage behaviors.
+    Thermal energy storage nodes can only utilize [`Cyclic`](@extref EnergyModelsBase.Cyclic) storage behaviors or the behavior `RecedingAccumulating` of *[EnergyModelsRecedingHorizon](https://energymodelsx.github.io/EnergyModelsRecedingHorizon.jl/stable/)*.
     When using `RepresentativePeriods`, this is furthermore reduced to[`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative).
     The reason for this limitation is that we have not yet implemented heat losses over a representative period.
 
@@ -59,7 +59,7 @@ The standard fields are given as:
 Both [`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref) nodes introduce an additional field for the heat loss factor:
 
 - **`heat_loss_factor::Float64`** :\
-  The heat loss factor describes the heat lost relative to the storage level.
+  The heat loss factor is the fraction of the storage level of the previous operational period that is lost per operational period of duration 1, *i.e.*, it is given as a value in [0, 1] and not in percent.
   It corresponds to the loss occurring between two operational periods for a given operational duration of 1 (see *[Utilize `TimeStruct`](@extref EnergyModelsBase how_to-utilize_TS)* for details).
 
 The allowed charging and discharging rates are specified in two different ways:
@@ -70,8 +70,9 @@ The allowed charging and discharging rates are specified in two different ways:
   The charging and discharging parameters of the `ThermalEnergyStorage`.
   Depending on the chosen type, these parameters can include variable OPEX, fixed OPEX, and/or capacity.
   More information can be found in *[storage parameters](@extref EnergyModelsBase lib-pub-nodes-stor_par)*.
-  !!! note "When not specifying a discharge rate"
-      The field `discharge` is not required as we include a constructor when the value is excluded. In that case, the discharging rate is set to the same value as the charging rate.
+  !!! warning "Legacy constructors without `discharge`"
+      The legacy constructors of [`ThermalEnergyStorage`](@ref) without the field `discharge` print a warning and will be removed in version 0.3.
+      They set `discharge` to a [`StorOpexVar`](@extref EnergyModelsBase.StorOpexVar) with a zero cost and no capacity, *i.e.*, the discharge rate is not limited by the storage and does not equal the charging rate.
 
 For [`BoundRateTES`](@ref), two additional fields specify the maximum charging and discharging rates relative to the installed storage capacity:
 
@@ -232,13 +233,28 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 #### [Level constraints](@id nodes-TES-math-con-level)
 
 The overall structure is outlined on *[Constraint functions](@extref EnergyModelsBase man-con-stor_level)*.
-The level constraints are called through the function `constraints_level` which then calls additional functions depending on the chosen time structure (whether it includes representative periods and/or operational scenarios) and the chosen *[storage behaviour](@extref EnergyModelsBase lib-pub-nodes-stor_behav)*. Note: [`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref) only make changes to the `constraint_level_iterate`function when [`CyclicStrategic`](@extref EnergyModelsBase.CyclicStrategic) is chosen as storage behaviour.
+The level constraints are called through the function `constraints_level` which then calls additional functions depending on the chosen time structure (whether it includes representative periods and/or operational scenarios) and the chosen *[storage behaviour](@extref EnergyModelsBase lib-pub-nodes-stor_behav)*.
+[`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref) change the level constraints for all storage behaviors through two methods:
 
-The constraints introduced in `constraints_level_aux` are given by
+- `constraints_level_aux` is empty, *i.e.*, it does not define the variable ``\texttt{stor\_level\_Δ\_op}``.
+- `constraints_level_iterate` is called for each operational period and defines both ``\texttt{stor\_level\_Δ\_op}`` and ``\texttt{stor\_level}``, as the heat loss depends on the previous level.
+
+The change of the storage level in operational period ``t`` is given by
 
 ```math
-\texttt{stor\_level\_Δ\_op}[n, t] = \texttt{stor\_charge\_use}[n, t] - \texttt{stor\_discharge\_use}[n, t]
+\texttt{stor\_level\_Δ\_op}[n, t] = \texttt{stor\_charge\_use}[n, t] - \texttt{stor\_discharge\_use}[n, t] -
+prev\_level \times heat\_loss\_factor(n)
 ```
+
+and the storage level by
+
+```math
+\texttt{stor\_level}[n, t] = prev\_level + \texttt{stor\_level\_Δ\_op}[n, t] \times duration(t)
+```
+
+in which the value ``prev\_level`` is depending on the type of the previous operational (``t_{prev}``) and strategic level (``t_{inv,prev}``) (as well as the previous representative period (``t_{rp,prev}``)).
+It is calculated through the function `previous_level`.
+The method of `constraints_level_iterate` finalizes the level constraints through the function `constraints_level_bounds`.
 
 If the time structure includes representative periods, we calculate the change of the storage level in each representative period within the function `constraints_level_iterate`:
 
@@ -261,24 +277,13 @@ while we fix the value in the case of [`CyclicRepresentative`](@extref EnergyMod
 
 If the time structure includes operational scenarios using [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative), we enforce that the last value in each operational scenario is the same within the function `constraints_level_scp`.
 
-The general level constraint is eventually calculated in the function `constraints_level_iterate`:
-
-```math
-\texttt{stor\_level}[n, t] = prev\_level +
-\texttt{stor\_level\_Δ\_op}[n, t] \times duration(t) -
-prev\_level \times heat\_loss\_factor(n) \times duration(t)
-```
-
-in which the value ``prev\_level`` is depending on the type of the previous operational (``t_{prev}``) and strategic level (``t_{inv,prev}``) (as well as the previous representative period (``t_{rp,prev}``)).
-It is calculated through the function `previous_level`.
-
 !!! tip "Changes in ThermalEnergyStorage"
-    This constraint is the only constraint adjusted by [`ThermalEnergyStorage`] nodes.
+    The method of `constraints_level_iterate` and the empty method of `constraints_level_aux` are the only changes of the level constraints for [`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref) nodes.
     All other functions and constraints are unchanged.
 
 We can distinguish the following cases:
 
-1. The first operational period (in the first representative period) in a strategic period (given by ``typeof(t_{prev}) = typeof(t_{rp, prev}) = = nothing``).
+1. The first operational period (in the first representative period) in a strategic period (given by ``typeof(t_{prev}) = typeof(t_{rp, prev}) = nothing``).
    In this situation, the previous level is dependent on the chosen storage behavior.
    In the default case of a [`Cyclic`](@extref EnergyModelsBase.Cyclic) behaviors, it is given by the last operational period of either the strategic or representative period:
 

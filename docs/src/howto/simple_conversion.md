@@ -1,3 +1,3 @@
 # Simple heat conversion
 
-See tests (`emx_integration.jl`) for a simple example.
+See the tests of the heat exchangers (`test/test_heat_exchanger.jl`) for a simple example.

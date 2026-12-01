@@ -13,7 +13,7 @@ It uses the same functions as `NetworkNode` in `EnergyModelsBase`.
 [`HeatExchanger`](@ref) are parametric types which allow for the inclusion of different `HeatExchangerAssumptions`.
 This approach is similar to the approach utilized for *[Storage in `EnergyModelsBase`](@extref EnergyModelsBase nodes-storage-phil-parametric)*.
 These assumption determine how the two streams behave towards each other.
-The strict assumption of `EqualMassFlow` enforces that the mass flow of both streams is the same while the assumption `DifferentMassFlow` allows for differing mass flows, and hence, optimization of these flows.
+The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of both streams is the same while the assumption [`DifferentMassFlows`](@ref) allows for differing mass flows, and hence, optimization of these flows.
 
 ### [Standard fields](@id nodes-HeatExchanger-fields-stand)
 
@@ -38,13 +38,14 @@ The strict assumption of `EqualMassFlow` enforces that the mass flow of both str
 
 - **`input::Dict{<:Resource, <:Real}`**:\
   The field `input` includes the input [`Resource`](@extref EnergyModelsBase.Resource)s with their corresponding conversion factors as dictionaries.
-  In the case of a heat exchanger, `input` should always include exactly one resource: the *heat* resource used in the surplus heat system.
+  In the case of a heat exchanger, `input` must include exactly one resource: the *heat* resource used in the surplus heat system.
+  A [`DirectHeatUpgrade`](@ref) requires in addition exactly one resource that is not heat, the driving force (*e.g.*, electricity).
   The value of the *heat* resource is in general 1.
   All values have to be non-negative.
 
 - **`output::Dict{<:Resource, <:Real}`**:\
   The field `output` includes the output [`Resource`](@extref EnergyModelsBase.Resource)s with their corresponding conversion factors as dictionaries.
-  In the case of a heat exchanger, `output` should always include exactly one resource: the *heat* resource used within the district heating system.
+  In the case of a heat exchanger, `output` must include exactly one resource: the *heat* resource used within the district heating system.
   The value of the *heat* resource is in general 1.
   All values have to be non-negative.
 
@@ -58,6 +59,7 @@ The strict assumption of `EqualMassFlow` enforces that the mass flow of both str
 - **`delta_t_min::Real`**:\
   The minimum temperature approach of the heat exchanger.
   It is in general a design parameter that impacts the size of the heat exchanger and how much heat can be recovered from the hot stream.
+  It has to be non-negative.
 
 ## [Mathematical description](@id nodes-HeatExchanger-math)
 
@@ -132,20 +134,20 @@ These standard constraints are:
       It also takes into account potential operational scenarios and their probability as well as representative periods.
 
 - `constraints_ext_data`:\
-  This function is only called for specified data of the storage node, see above.
+  This function is only called for specified data of the node, see above.
 
 The `constraints_flow_out` function is replaced with a new implementation for `HeatExchangers` nodes.
 
-The flow out of heat that can be used in the district heating system ``p_{DH}`` is limited by the available fraction ``dh\_fraction(A, pd, t)`` of the flow of the surplus heat resource ``p_{SH}`` flow into the node.
+The flow out of heat that can be used in the district heating system ``p_{DH}`` is given by the available fraction ``dh\_fraction(A, pd, t)`` of the flow of the surplus heat resource ``p_{SH}`` flowing into the node.
 
 ```math
-\texttt{flow\_out}[n, t, p_{SH}] =
-  dh\_fraction(A, pd, t) \times \texttt{flow\_in}[n, t ,p_{DH}]
+\texttt{flow\_out}[n, t, p_{DH}] =
+  dh\_fraction(A, pd, t) \times \texttt{flow\_in}[n, t, p_{SH}]
 ```
 
 The available fraction of heat available for the district heating system is calculated using the temperatures of the two resources ``p_{SH}`` and ``p_{DH}`` as well as the ``\Delta T_{min}`` for the heat exchanger.
 
-The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat` is that the medium in both circuits is the same, but mass flows may be adjusted individually in each circuit to optimise heat transfer (`DifferentMassFlow`):
+The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat` is that the medium in both circuits is the same, but mass flows may be adjusted individually in each circuit to optimise heat transfer ([`DifferentMassFlows`](@ref)):
 
 ```math
 \frac{\dot{Q}_{\text{DH}}}{\dot{Q}_{\text{SH}}} =
@@ -160,7 +162,7 @@ The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat`
   \end{cases}
 ```
 
-Alternatively, we can specify the more restrictive assumption that mass flows are the same in both circuits (`EqualMassFlow`)
+Alternatively, we can specify the more restrictive assumption that mass flows are the same in both circuits ([`EqualMassFlows`](@ref))
 
 ```math
 \frac{\dot{Q}_{\text{DH}}}{\dot{Q}_{\text{SH}}} =
