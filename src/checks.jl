@@ -209,8 +209,7 @@ function EMB.check_node(
         "The heat_loss_factor field must be less or equal to 1."
     )
 
-    if (T <: CyclicStrategic) &&
-       isa(𝒯, TwoLevel{S,T,U} where {S,T,U<:RepresentativePeriods})
+    if (T <: CyclicStrategic) && has_repr_periods(𝒯)
         @warn(
             "Using `CyclicStrategic` with a `$(typeof(n))` and `RepresentativePeriods` " *
             "results in errors for the calculation of the heat loss. It is not advised " *
@@ -276,10 +275,9 @@ function EMB.check_node(
         "The level_charge field must be non-negative."
     )
 
-    if (T <: CyclicStrategic) &&
-       isa(𝒯, TwoLevel{S,T,U} where {S,T,U<:RepresentativePeriods})
+    if (T <: CyclicStrategic) && has_repr_periods(𝒯)
         @warn(
-            "Using `CyclicStrategic` with a `BoundRateTES` and `RepresentativePeriods` " *
+            "Using `CyclicStrategic` with a `$(typeof(n))` and `RepresentativePeriods` " *
             "results in errors for the calculation of the heat loss. It is not advised " *
             "to utilize this `StorageBehavior`. Use instead `CyclicRepresentative`.",
             maxlog = 1
