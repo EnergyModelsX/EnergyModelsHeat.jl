@@ -13,7 +13,7 @@ It uses the same functions as `NetworkNode` in `EnergyModelsBase`.
 [`HeatExchanger`](@ref) are parametric types which allow for the inclusion of different `HeatExchangerAssumptions`.
 This approach is similar to the approach utilized for *[Storage in `EnergyModelsBase`](@extref EnergyModelsBase nodes-storage-phil-parametric)*.
 These assumptions determine how the two streams behave towards each other.
-The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of both streams is the same while the assumption [`DifferentMassFlows`](@ref) allows for differing mass flows, and hence, optimization of these flows.
+The strict assumption of [`EqualMassFlows`](@ref EnergyModelsHeat.EqualMassFlows) enforces that the mass flow of both streams is the same while the assumption [`DifferentMassFlows`](@ref EnergyModelsHeat.DifferentMassFlows) allows for differing mass flows, and hence, optimization of these flows.
 
 ### [Standard fields](@id nodes-HeatExchanger-fields-stand)
 
@@ -39,7 +39,7 @@ The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of
 - **`input::Dict{<:Resource, <:Real}`**:\
   The field `input` includes the input [`Resource`](@extref EnergyModelsBase.Resource)s with their corresponding conversion factors as dictionaries.
   In the case of a heat exchanger, `input` must include exactly one resource: the *heat* resource used in the surplus heat system.
-  A [`DirectHeatUpgrade`](@ref) requires in addition exactly one resource that is not heat, the driving force (*e.g.*, electricity).
+  A [`DirectHeatUpgrade`](@ref EnergyModelsHeat.DirectHeatUpgrade) requires in addition exactly one resource that is not heat, the driving force (*e.g.*, electricity).
   The value of the *heat* resource is in general 1.
   All values have to be non-negative.
 
@@ -147,7 +147,7 @@ The flow out of heat that can be used in the district heating system ``p_{DH}`` 
 
 The available fraction of heat available for the district heating system is calculated using the temperatures of the two resources ``p_{SH}`` and ``p_{DH}`` as well as the ``\Delta T_{min}`` for the heat exchanger.
 
-The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat` is that the medium in both circuits is the same, but mass flows may be adjusted individually in each circuit to optimise heat transfer ([`DifferentMassFlows`](@ref)):
+The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat` is that the medium in both circuits is the same, but mass flows may be adjusted individually in each circuit to optimise heat transfer ([`DifferentMassFlows`](@ref EnergyModelsHeat.DifferentMassFlows)):
 
 ```math
 \frac{\dot{Q}_{\text{DH}}}{\dot{Q}_{\text{SH}}} =
@@ -162,7 +162,7 @@ The default assumption ``A`` for a [`HeatExchanger`](@ref) in `EnergyModelsHeat`
   \end{cases}
 ```
 
-Alternatively, we can specify the more restrictive assumption that mass flows are the same in both circuits ([`EqualMassFlows`](@ref))
+Alternatively, we can specify the more restrictive assumption that mass flows are the same in both circuits ([`EqualMassFlows`](@ref EnergyModelsHeat.EqualMassFlows))
 
 ```math
 \frac{\dot{Q}_{\text{DH}}}{\dot{Q}_{\text{SH}}} =

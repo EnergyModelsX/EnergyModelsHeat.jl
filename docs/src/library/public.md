@@ -25,7 +25,7 @@ HeatPump
 ThermalEnergyStorage
 BoundRateTES
 HeatExchanger
-DirectHeatUpgrade
+EnergyModelsHeat.DirectHeatUpgrade
 ```
 
 ### [`Data` types](@id lib-pub-data-types)
@@ -37,6 +37,6 @@ PinchData
 ### [Auxiliary types](@id lib-pub-aux-types)
 
 ```@docs
-EqualMassFlows
-DifferentMassFlows
+EnergyModelsHeat.EqualMassFlows
+EnergyModelsHeat.DifferentMassFlows
 ```
