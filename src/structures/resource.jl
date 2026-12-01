@@ -10,7 +10,7 @@
 A resource for heat.
 
 # Fields
-- **`id::IDT`** is the name/identifyer of the resource.
+- **`id::IDT`** is the name/identifier of the resource.
 - **`t_supply::TS`** is the supply temperature in °C as a `TimeProfile`. Providing a single
   number will be translated to a `FixedProfile`.
 - **`t_return::TR`** is the return temperature in °C as a `TimeProfile`. Providing a single
@@ -42,7 +42,7 @@ t_supply(rh::ResourceHeat, t) = rh.t_supply[t]
     t_return(rh::ResourceHeat)
     t_return(rh::ResourceHeat, t)
 
-Return the return temperature defined for a `ResourceHeat`
+Return the return temperature defined for a `ResourceHeat`.
 """
 t_return(rh::ResourceHeat) = rh.t_return
 t_return(rh::ResourceHeat, t) = rh.t_return[t]
