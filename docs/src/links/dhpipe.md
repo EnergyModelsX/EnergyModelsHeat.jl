@@ -13,7 +13,7 @@ Pressure losses are also excluded in the current version of the model; however, 
     The lower bound of 0 of the link flows hence forces the heat entering the pipe to be at least as large as the heat loss in every operational period, *i.e.*:
 
     ```math
-    \texttt{link\_in}[l, t, resource\_heat(l)] \geq \texttt{dh\_pipe\_loss}[l, t]
+    \texttt{link_in}[l, t, resource\_heat(l)] \geq \texttt{dh_pipe_loss}[l, t]
     ```
 
     The model is infeasible if the loss exceeds the capacity of the pipe.
@@ -77,7 +77,7 @@ The following additional fields are included for [`DHPipe`](@ref) links:
 In the following mathematical equations, we use the name for variables and functions used in the model.
 Variables are in general represented as
 
-``\texttt{var\_example}[index_1, index_2]``
+``\texttt{var_example}[index_1, index_2]``
 
 with square brackets, while functions are represented as
 
@@ -92,21 +92,21 @@ with parentheses.
 [`DHPipe`](@ref) utilizes standard variables from the [`Link`](@extref EnergyModelsBase.Link) type, as described on the page *[Optimization variables](@extref EnergyModelsBase man-opt_var)*.
 The variables include:
 
-- [``\texttt{link\_in}``](@extref man-opt_var-flow)
-- [``\texttt{link\_out}``](@extref man-opt_var-flow)
+- [``\texttt{link_in}``](@extref man-opt_var-flow)
+- [``\texttt{link_out}``](@extref man-opt_var-flow)
 
 Both variable sets only include the specified `resource_heat` as resource through new methods for [`inputs`](@ref EnergyModelsBase.inputs) and [`outputs`](@ref EnergyModelsBase.outputs).
 
 In addition, [`DHPipe`](@ref) utilizes one of the conditional variables for links:
 
-- [``\texttt{link\_cap\_inst}``](@extref man-opt_var-cap)
+- [``\texttt{link_cap_inst}``](@extref man-opt_var-cap)
 
 #### [Additional variables](@id links-DHPipe-math-add)
 
 It is an advantage to keep track of the heat losses in [`DHPipe`](@ref).
 Hence, an additional variable is declared for heat loss through creating a new method for the function [`variables_link`](@extref EnergyModelsBase.variables_link):
 
-- ``\texttt{dh\_pipe\_loss}[l, t]``: Heat loss in pipe segment ``l`` in operational period ``t`` with a typical unit of MW.\
+- ``\texttt{dh_pipe_loss}[l, t]``: Heat loss in pipe segment ``l`` in operational period ``t`` with a typical unit of MW.\
 
 It is assumed that the heat loss is constant, *i.e.*, independent of the amount of heat transported by the pipe.
 Heat losses thus depend only on the pipe length, the supply and ground temperatures and the `pipe_loss_factor`, as shown by the constraint functions below.
@@ -129,7 +129,7 @@ In addition, all constraints are valid ``\forall t \in T`` (that is in all opera
 The applied standard constraint is `constraints_capacity_installed`:
 
 ```math
-\texttt{link\_cap\_inst}[l, t] = capacity(l, t)
+\texttt{link_cap_inst}[l, t] = capacity(l, t)
 ```
 
 #### [Additional constraints](@id links-DHPipe-math-con-add)
@@ -139,17 +139,17 @@ All additional constraints are created within a new method for the function [`cr
 The calculation of the heat losses is included through the relationship between the flow into and out from the link
 
 ```math
-\texttt{flow\_out}[l, t, resource\_heat(l)] = \texttt{flow\_in}[l, t, resource\_heat(l)] - \texttt{dh\_pipe\_loss}[l, t]
+\texttt{flow_out}[l, t, resource\_heat(l)] = \texttt{flow_in}[l, t, resource\_heat(l)] - \texttt{dh_pipe_loss}[l, t]
 ```
 
 as well as the direct loss
 
 ```math
-\texttt{dh\_pipe\_loss}[l, t] = pipe\_length(l) \times pipe\_loss\_factor(l) \times (t_{supply}(l) - t_{ground}(l))
+\texttt{dh_pipe_loss}[l, t] = pipe\_length(l) \times pipe\_loss\_factor(l) \times (t_{supply}(l) - t_{ground}(l))
 ```
 
 In addition, the heat energy flowing in to the pipe should not exceed the maximum pipe capacity, which is included through the following constraint:
 
 ```math
-\texttt{flow\_in}[l, t, resource\_heat(l)] \leq \texttt{link\_cap\_inst}[l, t]
+\texttt{flow_in}[l, t, resource\_heat(l)] \leq \texttt{link_cap_inst}[l, t]
 ```

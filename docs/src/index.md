@@ -34,7 +34,7 @@ The input flow is now dependent on the temperature profile of the source and sin
 ## [`ThermalEnergyStorage`](@ref nodes-TES)
 
 Thermal energy storage differs from standard storage nodes as they experience a constant loss dependent on the storage volume and not the charging or discharging of the storage.
-This change requires direct adjustments to the storage balance that cannot be incorporated in the variable ``\texttt{stor\_level\_Δ\_op}``.
+This change requires direct adjustments to the storage balance that cannot be incorporated in the variable ``\texttt{stor_level_Δ_op}``.
 The current implementation assumes a loss independent of the operational period.
 As a consequence, it is assumed that the temperature outside of the thermal energy storage does not change in the operational periods.
 

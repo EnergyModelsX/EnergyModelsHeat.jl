@@ -93,7 +93,7 @@ For [`BoundRateTES`](@ref), two additional fields specify the maximum charging a
 In the following mathematical equations, we use the name for variables and functions used in the model.
 Variables are in general represented as
 
-``\texttt{var\_example}[index_1, index_2]``
+``\texttt{var_example}[index_1, index_2]``
 
 with square brackets, while functions are represented as
 
@@ -105,18 +105,18 @@ with parentheses.
 
 The [`ThermalEnergyStorage`](@ref) utilizes all standard variables from [`RefStorage`](@extref EnergyModelsBase.RefStorage), as described on the page *[Optimization variables](@extref EnergyModelsBase man-opt_var)*:
 
-- [``\texttt{opex\_var}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{opex\_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{stor\_level}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{stor\_level\_inst}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{stor\_charge\_use}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{stor\_charge\_inst}``](@extref EnergyModelsBase man-opt_var-cap) if the `ThermalEnergyStorage` has the field `charge` with a capacity
-- [``\texttt{stor\_discharge\_use}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{stor\_discharge\_inst}``](@extref EnergyModelsBase man-opt_var-cap) if the `ThermalEnergyStorage` has the field `discharge` with a capacity
-- [``\texttt{flow\_in}``](@extref EnergyModelsBase man-opt_var-flow)
-- [``\texttt{flow\_out}``](@extref EnergyModelsBase man-opt_var-flow)
-- [``\texttt{stor\_level\_Δ\_op}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{stor\_level\_Δ\_rp}``](@extref EnergyModelsBase man-opt_var-cap) if the `TimeStruct` includes `RepresentativePeriods`
+- [``\texttt{opex_var}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{opex_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{stor_level}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{stor_level_inst}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{stor_charge_use}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{stor_charge_inst}``](@extref EnergyModelsBase man-opt_var-cap) if the `ThermalEnergyStorage` has the field `charge` with a capacity
+- [``\texttt{stor_discharge_use}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{stor_discharge_inst}``](@extref EnergyModelsBase man-opt_var-cap) if the `ThermalEnergyStorage` has the field `discharge` with a capacity
+- [``\texttt{flow_in}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{flow_out}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{stor_level_Δ_op}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{stor_level_Δ_rp}``](@extref EnergyModelsBase man-opt_var-cap) if the `TimeStruct` includes `RepresentativePeriods`
 
 ### [Constraints](@id nodes-TES-math-con)
 
@@ -130,9 +130,9 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 
   ```math
   \begin{aligned}
-  \texttt{stor\_level\_use}[n, t] & ≤ \texttt{stor\_level\_inst}[n, t] \\
-  \texttt{stor\_charge\_use}[n, t] & ≤ \texttt{stor\_charge\_inst}[n, t] \\
-  \texttt{stor\_discharge\_use}[n, t] & ≤ \texttt{stor\_discharge\_inst}[n, t]
+  \texttt{stor_level_use}[n, t] & ≤ \texttt{stor_level_inst}[n, t] \\
+  \texttt{stor_charge_use}[n, t] & ≤ \texttt{stor_charge_inst}[n, t] \\
+  \texttt{stor_discharge_use}[n, t] & ≤ \texttt{stor_discharge_inst}[n, t]
   \end{aligned}
   ```
 
@@ -140,9 +140,9 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 
   ```math
   \begin{aligned}
-  \texttt{stor\_level\_use}[n, t] & ≤ \texttt{stor\_level\_inst}[n, t] \\
-  \texttt{stor\_charge\_use}[n, t] & ≤ \texttt{stor\_level\_inst}[n, t] \times level\_charge(n) \\
-  \texttt{stor\_discharge\_use}[n, t] & ≤ \texttt{stor\_level\_inst}[n, t] \times level\_discharge(n) \\
+  \texttt{stor_level_use}[n, t] & ≤ \texttt{stor_level_inst}[n, t] \\
+  \texttt{stor_charge_use}[n, t] & ≤ \texttt{stor_level_inst}[n, t] \times level\_charge(n) \\
+  \texttt{stor_discharge_use}[n, t] & ≤ \texttt{stor_level_inst}[n, t] \times level\_discharge(n) \\
   \end{aligned}
   ```
 
@@ -151,9 +151,9 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 
   ```math
   \begin{aligned}
-  \texttt{stor\_level\_inst}[n, t] & = capacity(level(n), t) \\
-  \texttt{stor\_charge\_inst}[n, t] & = capacity(charge(n), t) \\
-  \texttt{stor\_discharge\_inst}[n, t] & = capacity(discharge(n), t)
+  \texttt{stor_level_inst}[n, t] & = capacity(level(n), t) \\
+  \texttt{stor_charge_inst}[n, t] & = capacity(charge(n), t) \\
+  \texttt{stor_discharge_inst}[n, t] & = capacity(discharge(n), t)
   \end{aligned}
   ```
 
@@ -161,7 +161,7 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 
   ```math
   \begin{aligned}
-  \texttt{stor\_level\_inst}[n, t] & = capacity(level(n), t)
+  \texttt{stor_level_inst}[n, t] & = capacity(level(n), t)
   \end{aligned}
   ```
 
@@ -173,20 +173,20 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
   The auxiliary resource constraints are independent of the chosen storage behavior:
 
   ```math
-  \texttt{flow\_in}[n, t, p] = inputs(n, p) \times \texttt{flow\_in}[n, stor\_res(n)]
+  \texttt{flow_in}[n, t, p] = inputs(n, p) \times \texttt{flow_in}[n, stor\_res(n)]
   \qquad \forall p \in inputs(n) \setminus \{stor\_res(n)\}
   ```
 
   The stored resource constraints do not include an efficiency:
 
   ```math
-  \texttt{flow\_in}[n, t, stor\_res(n)] = \texttt{stor\_charge\_use}[n, t]
+  \texttt{flow_in}[n, t, stor\_res(n)] = \texttt{stor_charge_use}[n, t]
   ```
 
 - `constraints_flow_out`:
 
   ```math
-  \texttt{flow\_out}[n, t, stor\_res(n)] = \texttt{stor\_discharge\_use}[n, t]
+  \texttt{flow_out}[n, t, stor\_res(n)] = \texttt{stor_discharge_use}[n, t]
   ```
 
 - `constraints_level`:\
@@ -197,24 +197,24 @@ The following standard constraints are implemented for [`ThermalEnergyStorage`](
 
   ```math
   \begin{aligned}
-  \texttt{opex\_fixed}&[n, t_{inv}] = \\ &
-    opex\_fixed(level(n), t_{inv}) \times \texttt{stor\_level\_inst}[n, first(t_{inv})] + \\ &
-    opex\_fixed(charge(n), t_{inv}) \times \texttt{stor\_charge\_inst}[n, first(t_{inv})] + \\ &
-    opex\_fixed(discharge(n), t_{inv}) \times \texttt{stor\_discharge\_inst}[n, first(t_{inv})]
+  \texttt{opex_fixed}&[n, t_{inv}] = \\ &
+    opex\_fixed(level(n), t_{inv}) \times \texttt{stor_level_inst}[n, first(t_{inv})] + \\ &
+    opex\_fixed(charge(n), t_{inv}) \times \texttt{stor_charge_inst}[n, first(t_{inv})] + \\ &
+    opex\_fixed(discharge(n), t_{inv}) \times \texttt{stor_discharge_inst}[n, first(t_{inv})]
   \end{aligned}
   ```
 
   !!! tip "Why do we use `first()`"
-      The variables ``\texttt{stor\_level\_inst}`` are declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
+      The variables ``\texttt{stor_level_inst}`` are declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
       Hence, we use the function ``first(t_{inv})`` to retrieve the installed capacities in the first operational period of a given strategic period ``t_{inv}`` in the function `constraints_opex_fixed`.
 
 - `constraints_opex_var`:
 
   ```math
   \begin{aligned}
-  \texttt{opex\_var}&[n, t_{inv}] = \\ \sum_{t \in t_{inv}}&
-    opex\_var(level(n), t) \times \texttt{stor\_level}[n, t] \times scale\_op\_sp(t_{inv}, t) + \\ &
-    opex\_var(charge(n), t) \times \texttt{stor\_charge\_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
+  \texttt{opex_var}&[n, t_{inv}] = \\ \sum_{t \in t_{inv}}&
+    opex\_var(level(n), t) \times \texttt{stor_level}[n, t] \times scale\_op\_sp(t_{inv}, t) + \\ &
+    opex\_var(charge(n), t) \times \texttt{stor_charge_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
   \end{aligned}
   ```
 
@@ -236,20 +236,20 @@ The overall structure is outlined on *[Constraint functions](@extref EnergyModel
 The level constraints are called through the function `constraints_level` which then calls additional functions depending on the chosen time structure (whether it includes representative periods and/or operational scenarios) and the chosen *[storage behaviour](@extref EnergyModelsBase lib-pub-nodes-stor_behav)*.
 [`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref) change the level constraints for all storage behaviors through two methods:
 
-- `constraints_level_aux` is empty, *i.e.*, it does not define the variable ``\texttt{stor\_level\_Δ\_op}``.
-- `constraints_level_iterate` is called for each operational period and defines both ``\texttt{stor\_level\_Δ\_op}`` and ``\texttt{stor\_level}``, as the heat loss depends on the previous level.
+- `constraints_level_aux` is empty, *i.e.*, it does not define the variable ``\texttt{stor_level_Δ_op}``.
+- `constraints_level_iterate` is called for each operational period and defines both ``\texttt{stor_level_Δ_op}`` and ``\texttt{stor_level}``, as the heat loss depends on the previous level.
 
 The change of the storage level in operational period ``t`` is given by
 
 ```math
-\texttt{stor\_level\_Δ\_op}[n, t] = \texttt{stor\_charge\_use}[n, t] - \texttt{stor\_discharge\_use}[n, t] -
+\texttt{stor_level_Δ_op}[n, t] = \texttt{stor_charge_use}[n, t] - \texttt{stor_discharge_use}[n, t] -
 prev\_level \times heat\_loss\_factor(n)
 ```
 
 and the storage level by
 
 ```math
-\texttt{stor\_level}[n, t] = prev\_level + \texttt{stor\_level\_Δ\_op}[n, t] \times duration(t)
+\texttt{stor_level}[n, t] = prev\_level + \texttt{stor_level_Δ_op}[n, t] \times duration(t)
 ```
 
 in which the value ``prev\_level`` is depending on the type of the previous operational (``t_{prev}``) and strategic level (``t_{inv,prev}``) (as well as the previous representative period (``t_{rp,prev}``)).
@@ -259,20 +259,20 @@ The method of `constraints_level_iterate` finalizes the level constraints throug
 If the time structure includes representative periods, we calculate the change of the storage level in each representative period within the function `constraints_level_iterate`:
 
 ```math
-\texttt{stor\_level\_Δ\_rp}[n, t_{rp}] = \sum_{t \in t_{rp}}
-\texttt{stor\_level\_Δ\_op}[n, t] \times scale\_op\_sp(t_{rp}, t)
+\texttt{stor_level_Δ_rp}[n, t_{rp}] = \sum_{t \in t_{rp}}
+\texttt{stor_level_Δ_op}[n, t] \times scale\_op\_sp(t_{rp}, t)
 ```
 
 In the case of [`CyclicStrategic`](@extref EnergyModelsBase.CyclicStrategic), we add an additional constraint to the change in the function `constraints_level_rp`:
 
 ```math
-\sum_{t_{rp} \in T^{rp}} \texttt{stor\_level\_Δ\_rp}[n, t_{rp}] = 0
+\sum_{t_{rp} \in T^{rp}} \texttt{stor_level_Δ_rp}[n, t_{rp}] = 0
 ```
 
 while we fix the value in the case of [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) to 0:
 
 ```math
-\texttt{stor\_level\_Δ\_rp}[n, t_{rp}] = 0
+\texttt{stor_level_Δ_rp}[n, t_{rp}] = 0
 ```
 
 If the time structure includes operational scenarios using [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative), we enforce that the last value in each operational scenario is the same within the function `constraints_level_scp`.
@@ -289,8 +289,8 @@ We can distinguish the following cases:
 
    ```math
    \begin{aligned}
-     prev\_level & = \texttt{stor\_level}[n, last(t_{sp})]
-     prev\_level & = \texttt{stor\_level}[n, last(t_{rp})]
+     prev\_level & = \texttt{stor_level}[n, last(t_{sp})]
+     prev\_level & = \texttt{stor_level}[n, last(t_{rp})]
    \end{aligned}
    ```
 
@@ -299,9 +299,9 @@ We can distinguish the following cases:
    ```math
    \begin{aligned}
    t_{rp,last}  = & last(repr\_periods(t_{sp})) \\
-   prev\_level = & \texttt{stor\_level}[n, first(t_{rp,last})] - \\ &
-     \texttt{stor\_level\_Δ\_op}[n, first(t_{rp,last})] \times duration(first(t_{rp,last})) + \\ &
-     \texttt{stor\_level\_Δ\_rp}[n, t_{rp,last}]
+   prev\_level = & \texttt{stor_level}[n, first(t_{rp,last})] - \\ &
+     \texttt{stor_level_Δ_op}[n, first(t_{rp,last})] \times duration(first(t_{rp,last})) + \\ &
+     \texttt{stor_level_Δ_rp}[n, t_{rp,last}]
    \end{aligned}
    ```
 
@@ -319,16 +319,16 @@ We can distinguish the following cases:
 
    ```math
    \begin{aligned}
-    prev\_level = & \texttt{stor\_level}[n, first(t_{rp,prev})] - \\ &
-      \texttt{stor\_level\_Δ\_op}[n, first(t_{rp,prev})] \times duration(first(t_{rp,prev})) + \\ &
-      \texttt{stor\_level\_Δ\_rp}[n, t_{rp,prev}]
+    prev\_level = & \texttt{stor_level}[n, first(t_{rp,prev})] - \\ &
+      \texttt{stor_level_Δ_op}[n, first(t_{rp,prev})] \times duration(first(t_{rp,prev})) + \\ &
+      \texttt{stor_level_Δ_rp}[n, t_{rp,prev}]
    \end{aligned}
    ```
 
    while a [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) storage behavior calculates it as:
 
    ```math
-   prev\_level = \texttt{stor\_level}[n, last(t_{rp})]
+   prev\_level = \texttt{stor_level}[n, last(t_{rp})]
    ```
 
    This situation only occurs in cases in which the time structure includes representative periods.
@@ -336,5 +336,5 @@ We can distinguish the following cases:
 3. All other operational periods:\
 
    ```math
-    prev\_level = \texttt{stor\_level}[n, t_{prev}]
+    prev\_level = \texttt{stor_level}[n, t_{prev}]
    ```

@@ -66,7 +66,7 @@ The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of
 In the following mathematical equations, we use the name for variables and functions used in the model.
 Variables are in general represented as
 
-``\texttt{var\_example}[index_1, index_2]``
+``\texttt{var_example}[index_1, index_2]``
 
 with square brackets, while functions are represented as
 
@@ -79,12 +79,12 @@ with parentheses.
 The [`HeatExchanger`](@ref) node uses standard `NetworkNode` variables, as described on the page *[Optimization variables](@extref EnergyModelsBase man-opt_var)*.
 The variables include:
 
-- [``\texttt{opex\_var}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{opex\_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{cap\_use}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{cap\_inst}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{flow\_in}``](@extref EnergyModelsBase man-opt_var-flow)
-- [``\texttt{flow\_out}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{opex_var}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{opex_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{cap_use}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{cap_inst}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{flow_in}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{flow_out}``](@extref EnergyModelsBase man-opt_var-flow)
 
 ### [Constraints](@id nodes-HeatExchanger-math-con)
 
@@ -100,13 +100,13 @@ These standard constraints are:
 - `constraints_capacity`:
 
   ```math
-  \texttt{cap\_use}[n, t] \leq \texttt{cap\_inst}[n, t]
+  \texttt{cap_use}[n, t] \leq \texttt{cap_inst}[n, t]
   ```
 
 - `constraints_capacity_installed`:
 
   ```math
-  \texttt{cap\_inst}[n, t] = capacity(n, t)
+  \texttt{cap_inst}[n, t] = capacity(n, t)
   ```
 
   !!! tip "Using investments"
@@ -116,17 +116,17 @@ These standard constraints are:
 - `constraints_opex_fixed`:
 
   ```math
-  \texttt{opex\_fixed}[n, t_{inv}] = opex\_fixed(n, t_{inv}) \times \texttt{cap\_inst}[n, first(t_{inv})]
+  \texttt{opex_fixed}[n, t_{inv}] = opex\_fixed(n, t_{inv}) \times \texttt{cap_inst}[n, first(t_{inv})]
   ```
 
   !!! tip "Why do we use `first()`"
-      The variable ``\texttt{cap\_inst}`` is declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
+      The variable ``\texttt{cap_inst}`` is declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
       Hence, we use the function ``first(t_{inv})`` to retrieve the installed capacity in the first operational period of a given strategic period ``t_{inv}`` in the function `constraints_opex_fixed`.
 
 - `constraints_opex_var`:
 
   ```math
-  \texttt{opex\_var}[n, t_{inv}] = \sum_{t \in t_{inv}} opex\_var(n, t) \times \texttt{cap\_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
+  \texttt{opex_var}[n, t_{inv}] = \sum_{t \in t_{inv}} opex\_var(n, t) \times \texttt{cap_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
   ```
 
   !!! tip "The function `scale_op_sp`"
@@ -141,8 +141,8 @@ The `constraints_flow_out` function is replaced with a new implementation for `H
 The flow out of heat that can be used in the district heating system ``p_{DH}`` is given by the available fraction ``dh\_fraction(A, pd, t)`` of the flow of the surplus heat resource ``p_{SH}`` flowing into the node.
 
 ```math
-\texttt{flow\_out}[n, t, p_{DH}] =
-  dh\_fraction(A, pd, t) \times \texttt{flow\_in}[n, t, p_{SH}]
+\texttt{flow_out}[n, t, p_{DH}] =
+  dh\_fraction(A, pd, t) \times \texttt{flow_in}[n, t, p_{SH}]
 ```
 
 The available fraction of heat available for the district heating system is calculated using the temperatures of the two resources ``p_{SH}`` and ``p_{DH}`` as well as the ``\Delta T_{min}`` for the heat exchanger.
