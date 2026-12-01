@@ -121,6 +121,13 @@ EMB.capacity(l::DHPipe) = l.cap
 EMB.capacity(l::DHPipe, t) = l.cap[t]
 
 """
+    link_data(l::DHPipe)
+
+Returns the [`ExtensionData`](@extref EnergyModelsBase.ExtensionData) array of link `l`.
+"""
+EMB.link_data(l::DHPipe) = l.data
+
+"""
     pipe_length(l::DHPipe)
 
 Returns the length of the pipe `l`.

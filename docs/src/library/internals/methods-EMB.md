@@ -35,6 +35,7 @@ EMB.check_link
 ```@docs
 EMB.co2_int
 EMB.capacity
+EMB.link_data
 EMB.inputs
 EMB.outputs
 ```
