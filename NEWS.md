@@ -6,19 +6,17 @@
 
 * Added `EMB.link_data` for `DHPipe` so that the investment data in `data` are no longer ignored and investments in a `DHPipe` are possible.
 
-### Checks
-
-* Added the check `eff_carnot > 0` for `HeatPump` and let `cap_lower_bound(n)` return 0 if the field is `nothing`.
-* Added checks of `delta_t_min` and of the inputs and outputs of `HeatExchanger` and `DirectHeatUpgrade` and the accessors `heat_in_resource`, `heat_out_resource`, and `driving_force_resource` for heat exchangers.
-* Added the check that the supply temperature of a `DHPipe` is not below its ground temperature.
-* Moved the warning for `CyclicStrategic` with `RepresentativePeriods` of `AbstractTES` and `BoundRateTES` to `has_repr_periods` and unified its message.
-
 ### Tests
 
 * Restructured the test set with one file and a single `@testitem` per element or abstract supertype.
 * Each file has the testsets *Check functions*, *Utility functions*, *Constructor methods*, and *Constraint implementation* with a case builder and expected values derived by hand.
 * Added the shared helper file `test/utils.jl` with the `@testsnippet` `TestUtils` (`TEST_ATOL`, `OPTIMIZER`, `≲`, `≳`, and `element_optimize`).
 * Bugs and missing checks found by the new tests are tested in their current behavior and marked with `FIXME`.
+
+### Other changes
+
+* Added checks for `AbstractHeatExchanger` subtypes, `AbstractTES` subtypes, `HeatPump`, and `DHPipe`.
+* Added the accessors `heat_in_resource`, `heat_out_resource`, and `driving_force_resource` for `AbstractHeatExchanger` subtypes.
 
 ## Version 0.2.1 (2026-09-25)
 
