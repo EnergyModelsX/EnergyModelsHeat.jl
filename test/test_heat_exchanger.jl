@@ -1,8 +1,8 @@
 #! format: off
 @testitem "AbstractHeatExchanger" setup = [TestUtils] begin
     # Declare the tested types of `AbstractHeatExchanger` and the assumptions
-    el_types = [HeatExchanger, EMH.DirectHeatUpgrade]
-    assumptions = [EMH.EqualMassFlows, EMH.DifferentMassFlows]
+    el_types = [HeatExchanger, DirectHeatUpgrade]
+    assumptions = [EqualMassFlows, DifferentMassFlows]
 
     # Declare all resources of the case
     power = ResourceCarrier("Power", 0.0)
@@ -27,7 +27,7 @@
     """
     function hx_case(;
         el_type = HeatExchanger,
-        assumption = EMH.DifferentMassFlows,
+        assumption = DifferentMassFlows,
         delta_t_min = 5,
         t_dh_hot = StrategicProfile([
             OperationalProfile([60, 100, 60, 100, 60]),
@@ -123,7 +123,7 @@
         # Test that the fields of a `DirectHeatUpgrade` are correctly checked
         # - EMB.check_node(n::DirectHeatUpgrade{A,T}, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
         @testset "DirectHeatUpgrade" begin
-            el_type = EMH.DirectHeatUpgrade
+            el_type = DirectHeatUpgrade
 
             # Test that the default checks are called through a negative capacity
             # - EMB.check_node_default(n::NetworkNode, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
@@ -257,8 +257,8 @@
             # - EMH.dh_fraction(::Type{EqualMassFlows}, pd, t)
             # - EMH.dh_fraction(::Type{DifferentMassFlows}, pd, t)
             exp_frac = Dict(
-                EMH.EqualMassFlows => [3 / 4, 0, 0, 1 / 2],
-                EMH.DifferentMassFlows => [1, 0, 0, 11 / 12],
+                EqualMassFlows => [3 / 4, 0, 0, 1 / 2],
+                DifferentMassFlows => [1, 0, 0, 11 / 12],
             )
             @test all(
                 isapprox(EMH.dh_fraction(A, pd, t), exp_frac[A][i]; atol = TEST_ATOL)
@@ -281,8 +281,8 @@
             # - EMH.dh_upgrade(::Type{EqualMassFlows}, pd, t)
             # - EMH.dh_upgrade(::Type{DifferentMassFlows}, pd, t)
             exp_upg = Dict(
-                EMH.EqualMassFlows => [0, 1 / 3, 1 / 12, 0],
-                EMH.DifferentMassFlows => [0, 1 / 12, 1 / 12, 0],
+                EqualMassFlows => [0, 1 / 3, 1 / 12, 0],
+                DifferentMassFlows => [0, 1 / 12, 1 / 12, 0],
             )
             @test all(
                 isapprox(EMH.dh_upgrade(A, pd, t), exp_upg[A][i]; atol = TEST_ATOL)
@@ -326,7 +326,7 @@
         )
         @testset "$(nameof(el_type))" for el_type ∈ el_types
             fnames = fieldnames(el_type)
-            n_ref = el_type{EMH.DifferentMassFlows,Int}(args...)
+            n_ref = el_type{DifferentMassFlows,Int}(args...)
             n_def = el_type(args...)
 
             # Test that the outer constructor selects `DifferentMassFlows`
@@ -352,7 +352,7 @@
             var_in = value.(m[:flow_in][n, :, :])
             var_out = value.(m[:flow_out][n, :, :])
 
-            if isa(n, EMH.DirectHeatUpgrade)
+            if isa(n, DirectHeatUpgrade)
                 p = EMH.driving_force_resource(n)
                 𝒯ᵘᵖ = [t for t ∈ 𝒯 if EMH.dh_upgrade(A, pd, t) > 0]
                 𝒯ᵖˡ = [t for t ∈ 𝒯 if EMH.dh_upgrade(A, pd, t) ≤ 0]
@@ -452,7 +452,7 @@
             end
 
             @testset "DirectHeatUpgrade" begin
-                m, case, modeltype = hx_optimize(; el_type = EMH.DirectHeatUpgrade)
+                m, case, modeltype = hx_optimize(; el_type = DirectHeatUpgrade)
                 n = get_nodes(case)[1]
                 𝒯 = get_time_struct(case)
                 heat_use = only(EMB.outputs(n))
@@ -518,7 +518,7 @@
             @testset "HeatExchanger" begin
                 m, case, modeltype = hx_optimize(;
                     el_type = HeatExchanger,
-                    assumption = EMH.EqualMassFlows,
+                    assumption = EqualMassFlows,
                 )
                 n = get_nodes(case)[1]
                 𝒯 = get_time_struct(case)
@@ -537,8 +537,8 @@
 
             @testset "DirectHeatUpgrade" begin
                 m, case, modeltype = hx_optimize(;
-                    el_type = EMH.DirectHeatUpgrade,
-                    assumption = EMH.EqualMassFlows,
+                    el_type = DirectHeatUpgrade,
+                    assumption = EqualMassFlows,
                 )
                 n = get_nodes(case)[1]
                 𝒯 = get_time_struct(case)

@@ -2,7 +2,8 @@
 Main module for `EnergyModelsHeat`:
 a framework for energy system models with thermal components.
 
-It exports the resource `ResourceHeat` and structures for DH pipe, heat pump and heat exchanger.
+It exports the resource `ResourceHeat`, the structures for DH pipe, heat pump, heat
+exchanger, and direct heat upgrade, and the assumptions of the heat exchangers.
 """
 module EnergyModelsHeat
 
@@ -33,7 +34,8 @@ export ResourceHeat
 export DHPipe
 export HeatPump
 export PinchData
-export HeatExchanger
+export HeatExchanger, DirectHeatUpgrade
+export EqualMassFlows, DifferentMassFlows
 export AbstractTES, ThermalEnergyStorage, BoundRateTES
 
 end
