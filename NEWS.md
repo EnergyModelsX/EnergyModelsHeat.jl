@@ -1,10 +1,11 @@
 # Release Notes
 
-## Unversioned
+## Version 0.2.2 (2026-12-01)
 
 ### Bugfixes
 
 * Added `EMB.link_data` for `DHPipe` so that the investment data in `data` are no longer ignored and investments in a `DHPipe` are possible.
+* Raised the compat of `TimeStruct` to 0.9.13, as the checks of `AbstractTES` subtypes use `has_repr_periods`.
 
 ### Documentation
 
