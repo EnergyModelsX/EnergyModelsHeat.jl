@@ -1,7 +1,9 @@
 """
-    fraction_equal_mass(pd::PinchData)
+    fraction_equal_mass(pd::PinchData, t)
+    fraction_equal_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
 
-Calculate fraction of heat available for district heating at pinch point `T_DH_cold`
+Return the fraction of the surplus heat that is available for district heating in
+operational period `t` when assuming equal mass flows in both circuits.
 """
 fraction_equal_mass(pd::PinchData, t) = fraction_equal_mass(
     pd.T_SH_hot[t],
@@ -11,9 +13,13 @@ fraction_equal_mass(pd::PinchData, t) = fraction_equal_mass(
     pd.T_DH_cold[t],
 )
 """
-    dh_fraction
-Return fraction of surpus heat that can be used for district heating.
-Dispatch on HeatExchangerAssumptions when calculating d_fraction
+    dh_fraction(::Type{<:HeatExchangerAssumptions}, pd::PinchData, t)
+    dh_fraction(::Type{<:HeatExchangerAssumptions}, T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
+
+Return the fraction of the surplus heat that can be used for district heating. The method
+dispatches on the [`HeatExchangerAssumptions`](@ref) when calculating the fraction, using
+[`fraction_equal_mass`](@ref) for [`EqualMassFlows`](@ref) and
+[`fraction_different_mass`](@ref) for [`DifferentMassFlows`](@ref).
 """
 dh_fraction(::Type{EqualMassFlows}, T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold) =
     fraction_equal_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
@@ -22,14 +28,18 @@ dh_fraction(::Type{DifferentMassFlows}, T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, 
 dh_fraction(::Type{EqualMassFlows}, pd, t) = fraction_equal_mass(pd, t)
 dh_fraction(::Type{DifferentMassFlows}, pd, t) = fraction_different_mass(pd, t)
 """
-    dh_upgrade
-Return needed power to upgrade to outflow of useable (for district heating) heat
+    dh_upgrade(::Type{<:HeatExchangerAssumptions}, pd::PinchData, t)
+
+Return the power needed per unit of heat outflow that is usable for district heating when
+upgrading surplus heat. The method dispatches on the [`HeatExchangerAssumptions`](@ref).
 """
 dh_upgrade(::Type{EqualMassFlows}, pd, t) = upgrade_equal_mass(pd, t)
 dh_upgrade(::Type{DifferentMassFlows}, pd, t) = upgrade_different_mass(pd, t)
 """
-    upgradeable_fraction
-Return fraction of surplus heat that can be upgraded
+    upgradeable_fraction(::Type{<:HeatExchangerAssumptions}, pd::PinchData, t)
+
+Return the fraction of the surplus heat that can be upgraded. The method dispatches on the
+[`HeatExchangerAssumptions`](@ref).
 """
 upgradeable_fraction(::Type{EqualMassFlows}, pd, t) = upgradeable_equal_mass(pd, t)
 upgradeable_fraction(::Type{DifferentMassFlows}, pd, t) = upgradeable_different_mass(pd, t)
@@ -48,6 +58,13 @@ function fraction_equal_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
 end
 
 # Allowing different mass flows
+"""
+    fraction_different_mass(pd::PinchData, t)
+    fraction_different_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
+
+Return the fraction of the surplus heat that is available for district heating in
+operational period `t` when the mass flows of the two circuits can be adjusted.
+"""
 fraction_different_mass(pd::PinchData, t) =
     fraction_different_mass(
         pd.T_SH_hot[t],
@@ -103,7 +120,11 @@ function upgradeable_different_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH
 end
 
 """
-Assuming equal mass flows
+    upgrade_equal_mass(pd::PinchData, t)
+    upgrade_equal_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_cold)
+
+Return the power needed per unit of usable heat outflow when upgrading surplus heat in
+operational period `t` and assuming equal mass flows in both circuits.
 """
 upgrade_equal_mass(pd::PinchData, t) =
     upgrade_equal_mass(
@@ -141,6 +162,13 @@ function upgrade_different_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_col
     end
 end
 
+"""
+    pinch_data(n::AbstractHeatExchanger)
+
+Return the [`PinchData`](@ref) of heat exchanger `n`. The surplus heat temperatures are the
+supply and return temperatures of the heat resource in the inputs, the district heating
+temperatures those of the output resource, and `ΔT_min` is the field `delta_t_min` of `n`.
+"""
 function pinch_data(n::AbstractHeatExchanger)
     heat_surplus = heat_in_resource(n)
     heat_available = heat_out_resource(n)
