@@ -10,6 +10,12 @@ Pages = ["methods-EMH.md"]
 
 ## [Constraint methods](@id lib-int-met_emb-con)
 
+## [Check methods](@id lib-int-met-check)
+
+```@docs
+EMH.check_heat_exchanger
+```
+
 ## [Utility methods](@id lib-int-met-util)
 
 ```@docs

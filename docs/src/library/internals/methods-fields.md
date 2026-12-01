@@ -25,6 +25,7 @@ EMH.t_source
 EMH.cap_lower_bound
 EMH.heat_in_resource
 EMH.driving_force_resource
+EMH.heat_out_resource
 ```
 
 ## [`ThermalEnergyStorage`](@id lib-int-met_field-thermalenergystorage)

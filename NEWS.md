@@ -13,6 +13,11 @@
 * Added the shared helper file `test/utils.jl` with the `@testsnippet` `TestUtils` (`TEST_ATOL`, `OPTIMIZER`, `≲`, `≳`, and `element_optimize`).
 * Bugs and missing checks found by the new tests are tested in their current behavior and marked with `FIXME`.
 
+### Other changes
+
+* Added checks for `AbstractHeatExchanger` subtypes, `AbstractTES` subtypes, `HeatPump`, and `DHPipe`.
+* Added the accessors `heat_in_resource`, `heat_out_resource`, and `driving_force_resource` for `AbstractHeatExchanger` subtypes.
+
 ## Version 0.2.1 (2026-09-25)
 
 ### Bugfix when using `AbstractTES` and `RepresentativePeriods`

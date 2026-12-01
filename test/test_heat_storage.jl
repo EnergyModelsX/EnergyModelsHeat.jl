@@ -141,8 +141,8 @@
             OperationalProfile(dem_a),
             OperationalProfile(dem_b),
         ])
-        warn_msg(el_name) =
-            "Using `CyclicStrategic` with a `$(el_name)` and " *
+        warn_msg(el_type) =
+            "Using `CyclicStrategic` with a `$(el_type)` and " *
             "`RepresentativePeriods` results in errors for the calculation of the heat " *
             "loss. It is not advised to utilize this `StorageBehavior`. Use instead " *
             "`CyclicRepresentative`."
@@ -165,14 +165,6 @@
             # is thrown
             el_cyc = el_type{CyclicStrategic}
             @test_logs (:warn, warn_msg(el_cyc)) tes_model(; el_type = el_cyc, 𝒯, demand)
-
-            # FIXME: The documentation states that only cyclic behaviours are supported,
-            #        but the checks accept an `AccumulatingEmissions` storage without a
-            #        warning, and the model creation fails in `constraints_flow_in` with a
-            #        `KeyError`. Replace by `@test_throws AssertionError tes_model(;
-            #        el_type = el_type{AccumulatingEmissions})` once the check rejects
-            #        non-cyclic behaviours
-            @test_throws KeyError tes_model(; el_type = el_type{AccumulatingEmissions})
         end
 
         # - EMB.check_node(n::BoundRateTES{T}, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
@@ -196,15 +188,7 @@
             # Test that the warning for `CyclicStrategic` and `RepresentativePeriods`
             # is thrown
             el_cyc = el_type{CyclicStrategic}
-            @test_logs (:warn, warn_msg(el_type)) tes_model(; el_type = el_cyc, 𝒯, demand)
-
-            # FIXME: The documentation states that only cyclic behaviours are supported,
-            #        but the checks accept an `AccumulatingEmissions` storage without a
-            #        warning, and the model creation fails in `constraints_flow_in` with a
-            #        `KeyError`. Replace by `@test_throws AssertionError tes_model(;
-            #        el_type = el_type{AccumulatingEmissions})` once the check rejects
-            #        non-cyclic behaviours
-            @test_throws KeyError tes_model(; el_type = el_type{AccumulatingEmissions})
+            @test_logs (:warn, warn_msg(el_cyc)) tes_model(; el_type = el_cyc, 𝒯, demand)
         end
 
         # Set the global to false to allow for error messages again

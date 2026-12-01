@@ -142,8 +142,8 @@ function upgrade_different_mass(T_SH_hot, T_SH_cold, ΔT_min, T_DH_hot, T_DH_col
 end
 
 function pinch_data(n::AbstractHeatExchanger)
-    heat_surplus = only(filter(is_heat, inputs(n)))
-    heat_available = only(outputs(n))
+    heat_surplus = heat_in_resource(n)
+    heat_available = heat_out_resource(n)
     pd = PinchData(
         t_supply(heat_surplus), t_return(heat_surplus),
         FixedProfile(n.delta_t_min),

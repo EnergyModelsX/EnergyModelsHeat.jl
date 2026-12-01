@@ -92,11 +92,10 @@
         # Test that a negative pipe loss factor is caught
         @test_throws AssertionError pipe_model(; pipe_loss_factor = -0.4)
 
-        # FIXME: a ground temperature above the supply temperature is not caught by the
-        #        checks. Replace by `@test_throws AssertionError pipe_model(; t_ground)`
-        #        once the check is implemented
+        # Test that a ground temperature above the supply temperature in a later strategic
+        # period is caught
         t_ground = StrategicProfile([10.0, 80.0])
-        @test isa(pipe_model(; t_ground)[1], JuMP.Model)
+        @test_throws AssertionError pipe_model(; t_ground)
 
         # Set the global to false to allow for error messages again
         EMB.TEST_ENV = false

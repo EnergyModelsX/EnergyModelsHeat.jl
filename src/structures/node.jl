@@ -100,8 +100,10 @@ t_source(n::HeatPump, t) = n.t_source[t]
     cap_lower_bound(n::HeatPump)
 
 Returns the lower capacity bound for heat pump `n`.
+
+The lower capacity bound is 0 if the field `cap_lower_bound` is `nothing`.
 """
-cap_lower_bound(n::HeatPump) = n.cap_lower_bound[1]
+cap_lower_bound(n::HeatPump) = isnothing(n.cap_lower_bound) ? 0 : n.cap_lower_bound[1]
 
 """
     heat_in_resource(n::HeatPump)
@@ -528,3 +530,27 @@ DirectHeatUpgrade(id, cap, opex_var, opex_fixed, input, output, data, delta_t_mi
         data,
         delta_t_min,
     )
+
+"""
+    heat_in_resource(n::AbstractHeatExchanger)
+
+Returns the resource for heat input for heat exchanger `n`, *i.e.*, the only
+[`ResourceHeat`](@ref) of the inputs.
+"""
+heat_in_resource(n::AbstractHeatExchanger) = first(filter(is_heat, inputs(n)))
+
+"""
+    heat_out_resource(n::AbstractHeatExchanger)
+
+Returns the resource for heat output for heat exchanger `n`, *i.e.*, the only
+[`ResourceHeat`](@ref) of the outputs.
+"""
+heat_out_resource(n::AbstractHeatExchanger) = first(filter(is_heat, outputs(n)))
+
+"""
+    driving_force_resource(n::DirectHeatUpgrade)
+
+Returns the resource for the driving force (*e.g.*, electricity) of `DirectHeatUpgrade` `n`,
+*i.e.*, the only resource of the inputs that is not a [`ResourceHeat`](@ref).
+"""
+driving_force_resource(n::DirectHeatUpgrade) = first(filter(!is_heat, inputs(n)))
