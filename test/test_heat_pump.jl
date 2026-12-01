@@ -109,8 +109,8 @@
         @test_throws AssertionError hp_model(; cap_lower_bound = -0.4)
         @test_throws AssertionError hp_model(; cap_lower_bound = 1.2)
 
-        # Test that a negative Carnot efficiency in a later period is caught by the checks
-        eff_carnot = OperationalProfile([0.5, 0.5, -0.4, 0.5, 0.5])
+        # Test that a Carnot efficiency of 0 in a later period is caught by the checks
+        eff_carnot = OperationalProfile([0.5, 0.5, 0, 0.5, 0.5])
         @test_throws AssertionError hp_model(; eff_carnot)
 
         # Test that a Carnot efficiency above 1 in a later period is caught by the checks
@@ -121,19 +121,6 @@
         # caught by the checks
         t_source = OperationalProfile([29.475, 29.475, 100, 29.475, 29.475])
         @test_throws AssertionError hp_model(; t_source)
-
-        # FIXME: `cap_lower_bound = nothing` is allowed by the field type, but the check
-        #        and the constraints fail with a `MethodError`. Replace by
-        #        `@test isa(hp_model(; cap_lower_bound = nothing)[1], JuMP.Model)` once a
-        #        default lower bound of 0 is implemented
-        @test_throws MethodError hp_model(; cap_lower_bound = nothing)
-
-        # FIXME: `eff_carnot = 0` is not caught by the check (`≥ 0`), `mult(t)` is infinite
-        #        (`NaN` if `t_sink == t_source`). Replace by `@test_throws AssertionError
-        #        hp_model(; eff_carnot)` once the check (`> 0`) is implemented
-        eff_carnot = FixedProfile(0)
-        @test_throws ErrorException hp_model(; eff_carnot)
-        @test_throws ErrorException hp_model(; eff_carnot, t_source = FixedProfile(90))
 
         # Set the global to false to allow for error messages again
         EMB.TEST_ENV = false
@@ -146,6 +133,10 @@
         hp = get_nodes(case)[3]
         𝒯 = get_time_struct(case)
         𝒯ᴵⁿᵛ = strategic_periods(𝒯)
+
+        # Create a heat pump without a lower capacity bound
+        case_nothing, _ = hp_case(; cap_lower_bound = nothing)
+        hp_nothing = get_nodes(case_nothing)[3]
 
         @testset "Identification functions" begin
             # Functions of EnergyModelsBase
@@ -181,6 +172,7 @@
             @test EMH.t_source(hp) == FixedProfile(29.475)
             @test all(EMH.t_source(hp, t) == 29.475 for t ∈ 𝒯)
             @test EMH.cap_lower_bound(hp) == 0.2
+            @test EMH.cap_lower_bound(hp_nothing) == 0
             @test EMH.heat_in_resource(hp) == heat_sur
             @test EMH.driving_force_resource(hp) == power
         end

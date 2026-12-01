@@ -6,6 +6,10 @@
 
 * Added `EMB.link_data` for `DHPipe` so that the investment data in `data` are no longer ignored and investments in a `DHPipe` are possible.
 
+### Checks
+
+* Added the check `eff_carnot > 0` for `HeatPump` and let `cap_lower_bound(n)` return 0 if the field is `nothing`.
+
 ### Tests
 
 * Restructured the test set with one file and a single `@testitem` per element or abstract supertype.

@@ -100,8 +100,10 @@ t_source(n::HeatPump, t) = n.t_source[t]
     cap_lower_bound(n::HeatPump)
 
 Returns the lower capacity bound for heat pump `n`.
+
+The lower capacity bound is 0 if the field `cap_lower_bound` is `nothing`.
 """
-cap_lower_bound(n::HeatPump) = n.cap_lower_bound[1]
+cap_lower_bound(n::HeatPump) = isnothing(n.cap_lower_bound) ? 0 : n.cap_lower_bound[1]
 
 """
     heat_in_resource(n::HeatPump)

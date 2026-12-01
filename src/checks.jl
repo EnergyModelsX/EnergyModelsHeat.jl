@@ -45,7 +45,7 @@ additional check on the data.
    (similar to the `NetworkNode` check).
  - The field `cap_lower_bound` is required to be in the range ``[0, 1]`` for all time steps
    ``t ∈ \\mathcal{T}``.
- - The field `eff_carnot` is required to be in the range ``[0, 1]`` for all time steps
+ - The field `eff_carnot` is required to be in the range ``(0, 1]`` for all time steps
    ``t ∈ \\mathcal{T}``.
  - The field `t_sink` is required to be greater than or equal to the field `t_source` for
    all time steps ``t ∈ \\mathcal{T}``.
@@ -65,8 +65,8 @@ function EMB.check_node(n::HeatPump, 𝒯, modeltype::EnergyModel, check_timepro
         "The eff_carnot field must be less or equal to 1."
     )
     @assert_or_log(
-        all(eff_carnot(n, t) ≥ 0 for t ∈ 𝒯),
-        "The eff_carnot field must be non-negative."
+        all(eff_carnot(n, t) > 0 for t ∈ 𝒯),
+        "The eff_carnot field must be positive."
     )
     @assert_or_log(
         all(t_sink(n, t) ≥ t_source(n, t) for t ∈ 𝒯),
