@@ -17,6 +17,7 @@
 
 * Added checks for `AbstractHeatExchanger` subtypes, `AbstractTES` subtypes, `HeatPump`, and `DHPipe`.
 * Added the accessors `heat_in_resource`, `heat_out_resource`, and `driving_force_resource` for `AbstractHeatExchanger` subtypes.
+* Exported `DirectHeatUpgrade`, `EqualMassFlows`, and `DifferentMassFlows`.
 
 ## Version 0.2.1 (2026-09-25)
 

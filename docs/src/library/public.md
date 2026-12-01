@@ -26,11 +26,8 @@ HeatPump
 ThermalEnergyStorage
 BoundRateTES
 HeatExchanger
-EnergyModelsHeat.DirectHeatUpgrade
+DirectHeatUpgrade
 ```
-
-!!! todo "Changes"
-    Once exported, remove `EnergyModelsHeat.` in front of `DirectHeatUpgrade`
 
 ### [`Data` types](@id lib-pub-data-types)
 
@@ -41,9 +38,6 @@ PinchData
 ### [Auxiliary types](@id lib-pub-aux-types)
 
 ```@docs
+EqualMassFlows
+DifferentMassFlows
 ```
-
-!!! todo "Changes"
-    To be added, once docstrings are written:
-    - `EqualMassFlows`
-    - `DifferentMassFlows`

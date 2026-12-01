@@ -18,10 +18,3 @@ EMH.AbstractTES
 ```@docs
 EMH.HeatExchangerAssumptions
 ```
-
-## [Auxiliary types](@id lib-int-types-aux)
-
-```@docs
-EMH.DifferentMassFlows
-EMH.EqualMassFlows
-```
