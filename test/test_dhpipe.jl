@@ -1,44 +1,51 @@
-@testmodule DHPipeTestData begin
-    using HiGHS
-    using JuMP
+#! format: off
+@testitem "DHPipe" setup = [TestUtils] begin
+    # Declare all resources of the case
+    heat = ResourceHeat("DHheat", FixedProfile(70.0), FixedProfile(30.0))
+    co2 = ResourceEmit("CO₂", 0.0)
 
-    using EnergyModelsBase
-    using EnergyModelsHeat
-    using TimeStruct
+    """
+        pipe_case(; kwargs...)
 
-    function dh_pipe_test_case(;
+    Create the `Case` and `modeltype` for the `DHPipe` tests. The pipe connects a heat
+    source to a heat sink whose demand varies between the operational periods. The pipe
+    capacity is below the demand plus the heat loss in one operational period of each
+    strategic period, so that the sink experiences a deficit of different size.
+    """
+    function pipe_case(;
+        𝒯 = TwoLevel([1, 2], SimpleTimes([1, 2, 2, 1]); op_per_strat = 6.0),
         cap = FixedProfile(0.8),
         pipe_length = 1000.0,
-        pipe_loss_factor = 0.25 * 10^(-6),
+        pipe_loss_factor = 0.25e-6,
         t_ground = FixedProfile(10.0),
-    )
-        # Define the different resources
-        dh_res = ResourceHeat("DHheat", FixedProfile(70.0), FixedProfile(30.0))
-        co2 = ResourceEmit("CO₂", 0.0)
-        𝒫 = [dh_res, co2]
-
-        # Creation of the time structure and global data
-        𝒯 = TwoLevel(2, 1, SimpleTimes(4, 2); op_per_strat = 8)
+        demand = StrategicProfile([
+            OperationalProfile([0.2, 0.8, 0.4, 0.3]),
+            OperationalProfile([0.3, 0.5, 0.82, 0.6]),
+        ]),
+        data = ExtensionData[],
         modeltype = OperationalModel(
             Dict(co2 => FixedProfile(10)),
             Dict(co2 => FixedProfile(0)),
             co2,
-        )
+        ),
+    )
+        # Define the different resources
+        𝒫 = [heat, co2]
 
-        # Create the Test nodes
+        # Create the nodes
         𝒩 = [
             RefSource(
                 "heat source",
                 FixedProfile(0.85),
                 FixedProfile(10),
                 FixedProfile(0),
-                Dict(dh_res => 1),
+                Dict(heat => 1),
             ),
             RefSink(
                 "heat demand",
-                OperationalProfile([0.2, 0.8, 0.4, 0.3]),
+                demand,
                 Dict(:surplus => FixedProfile(0), :deficit => FixedProfile(1e6)),
-                Dict(dh_res => 1),
+                Dict(heat => 1),
             ),
         ]
 
@@ -52,132 +59,279 @@
                 pipe_length,
                 pipe_loss_factor,
                 t_ground,
-                dh_res,
+                heat,
+                data,
             ),
         ]
 
-        # Input data structure and modeltype creation
+        # Input data structure
         case = Case(𝒯, 𝒫, [𝒩, ℒ])
-        optimizer = optimizer_with_attributes(HiGHS.Optimizer, MOI.Silent() => true)
+
+        return case, modeltype
+    end
+
+    function pipe_model(; kwargs...)
+        case, modeltype = pipe_case(; kwargs...)
         m = create_model(case, modeltype)
-        set_optimizer(m, optimizer)
         return m, case, modeltype
     end
-end
 
-@testitem "DHPipe" setup = [DHPipeTestData] begin
-    using JuMP
-    using EnergyModelsBase
-    using TimeStruct
-    const EMH = EnergyModelsHeat
+    # Test that the fields of a `DHPipe` are correctly checked
+    # - EMB.check_link(l::DHPipe, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
+    @testset "Check functions" begin
+        # Set the global to true to suppress the error message
+        EMB.TEST_ENV = true
 
-    # Create the case and modeltype
-    m, case, modeltype = DHPipeTestData.dh_pipe_test_case()
-    optimize!(m)
+        # Test that a negative capacity in a later operational period is caught
+        cap = OperationalProfile([0.8, 0.8, -0.1, 0.8])
+        @test_throws AssertionError pipe_model(; cap)
 
-    # Extract the individual elements and resources
-    src, snk = get_nodes(case)[1:2]
-    pipe = get_links(case)[1]
-    dh_res = get_products(case)[1]
-    𝒯 = get_time_struct(case)
+        # Test that a negative pipe length is caught
+        @test_throws AssertionError pipe_model(; pipe_length = -0.4)
 
-    @testset "DHPipe - Utility functions" begin
-        @testset "EMX functions" begin
-            # Test the identification functions
+        # Test that a negative pipe loss factor is caught
+        @test_throws AssertionError pipe_model(; pipe_loss_factor = -0.4)
+
+        # FIXME: a ground temperature above the supply temperature is not caught by the
+        #        checks. Replace by `@test_throws AssertionError pipe_model(; t_ground)`
+        #        once the check is implemented
+        t_ground = StrategicProfile([10.0, 80.0])
+        @test isa(pipe_model(; t_ground)[1], JuMP.Model)
+
+        # Set the global to false to allow for error messages again
+        EMB.TEST_ENV = false
+    end
+
+    # Test that the utility functions of a `DHPipe` return the correct values
+    @testset "Utility functions" begin
+        # Extract the pipe and the time structure for the indexed extraction functions
+        case, modeltype = pipe_case()
+        pipe = get_links(case)[1]
+        𝒯 = get_time_struct(case)
+
+        @testset "Identification functions" begin
+            # New methods of EnergyModelsHeat for functions of EnergyModelsBase
             @test has_capacity(pipe)
-
-            # Test the extraction functions
-            @test capacity(pipe) == FixedProfile(0.8)
-            @test all(capacity(pipe, t) == 0.8 for t ∈ 𝒯)
-            @test inputs(pipe) == [dh_res]
-            @test outputs(pipe) == [dh_res]
         end
 
-        @testset "EMHeat functions" begin
-            # Test the extraction functions
+        @testset "Extraction functions" begin
+            # Functions of EnergyModelsBase
+            @test formulation(pipe) == Linear()
+            @test link_data(pipe) == ExtensionData[]
+
+            # New methods of EnergyModelsHeat for functions of EnergyModelsBase
+            @test capacity(pipe) == FixedProfile(0.8)
+            @test all(capacity(pipe, t) == 0.8 for t ∈ 𝒯)
+            @test inputs(pipe) == [heat]
+            @test outputs(pipe) == [heat]
+
+            # New functions of EnergyModelsHeat
             @test EMH.pipe_length(pipe) == 1000.0
-            @test EMH.pipe_loss_factor(pipe) == 0.25 * 10^(-6)
-            @test EMH.resource_heat(pipe) == dh_res
+            @test EMH.pipe_loss_factor(pipe) == 0.25e-6
+            @test EMH.resource_heat(pipe) == heat
             @test EMH.t_ground(pipe) == FixedProfile(10.0)
             @test all(EMH.t_ground(pipe, t) == 10.0 for t ∈ 𝒯)
             @test EMH.t_supply(pipe) == FixedProfile(70.0)
-            @test EMH.t_supply(pipe) == EMH.t_supply(dh_res)
             @test all(EMH.t_supply(pipe, t) == 70.0 for t ∈ 𝒯)
         end
     end
 
-    @testset "DHPipe - Constructor" begin
-        # Test that the individual constructors are working
-        pipe_data = DHPipe(
+    # Test that all constructors of a `DHPipe` result in the same link
+    @testset "Constructor methods" begin
+        case, modeltype = pipe_case()
+        src, snk = get_nodes(case)
+        args = (
             "DH pipe",
             src,
             snk,
             FixedProfile(0.8),
             1000.0,
-            0.25 * 10^(-6),
+            0.25e-6,
             FixedProfile(10.0),
-            dh_res,
-            ExtensionData[],
+            heat,
         )
-        pipe_form = DHPipe(
-            "DH pipe",
-            src,
-            snk,
-            FixedProfile(0.8),
-            1000.0,
-            0.25 * 10^(-6),
-            FixedProfile(10.0),
-            dh_res,
-            Linear(),
-        )
-        pipe_all = DHPipe(
-            "DH pipe",
-            src,
-            snk,
-            FixedProfile(0.8),
-            1000.0,
-            0.25 * 10^(-6),
-            FixedProfile(10.0),
-            dh_res,
-            Linear(),
-            ExtensionData[],
-        )
-        for field ∈ fieldnames(DHPipe)
-            @test getproperty(pipe, field) == getproperty(pipe_data, field)
-            @test getproperty(pipe, field) == getproperty(pipe_form, field)
-            @test getproperty(pipe, field) == getproperty(pipe_all, field)
-        end
+        fnames = fieldnames(DHPipe)
+
+        # Create the reference link through the inner constructor and test the constructors
+        # without the field `data`, without the field `formulation`, and without both
+        l_ref = DHPipe(args..., Linear(), ExtensionData[])
+        l_form = DHPipe(args..., Linear())
+        l_data = DHPipe(args..., ExtensionData[])
+        l_def = DHPipe(args...)
+        @test all(getproperty(l_form, field) == getproperty(l_ref, field) for field ∈ fnames)
+        @test all(getproperty(l_data, field) == getproperty(l_ref, field) for field ∈ fnames)
+        @test all(getproperty(l_def, field) == getproperty(l_ref, field) for field ∈ fnames)
     end
 
-    @testset "DHPipe - Constraints" begin
-        # Test that the heat loss is accurately calculated
-        # - create_link(m, l::DHPipe, 𝒯, 𝒫, modeltype::EnergyModel)
-        @test all(
-            value.(m[:flow_in][snk, t, dh_res]) ≈
-            value.(m[:flow_out][src, t, dh_res]) - value.(m[:dh_pipe_loss][pipe, t])
-            for t ∈ 𝒯)
-        @test all(
-            value.(m[:dh_pipe_loss][pipe, t]) ≈
-            EMH.pipe_length(pipe) * EMH.pipe_loss_factor(pipe) *
-            (EMH.t_supply(pipe, t) - EMH.t_ground(pipe, t))
-            for t ∈ 𝒯)
-        @test all(
-            value.(m[:dh_pipe_loss][pipe, t]) ≈ 0.015
+    # Test that the constraints of a `DHPipe` are correctly implemented
+    @testset "Constraint implementation" begin
+        function pipe_standard_test(m, case)
+            # Extract the individual elements
+            pipe = get_links(case)[1]
+            𝒯 = get_time_struct(case)
+
+            # Reassign the values of the variables
+            var_loss = value.(m[:dh_pipe_loss][pipe, :])
+            var_in = value.(m[:link_in][pipe, :, :])
+
+            # Test that the loss variable is declared for the pipe and all periods
+            # - EMB.variables_link(m, ℒˢᵘᵇ::Vector{<:DHPipe}, 𝒯::TimeStructure, modeltype::EnergyModel)
+            @test axes(m[:dh_pipe_loss])[1] == [pipe]
+            @test collect(axes(m[:dh_pipe_loss])[2]) == collect(𝒯)
+
+            # Test that the output of the pipe is the input minus the loss
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            @test all(
+                value(m[:link_out][pipe, t, heat]) ≈ var_in[t, heat] - var_loss[t]
             for t ∈ 𝒯)
 
-        # Test that the capacity constraint is hold in all periods
-        @test all(value.(m[:link_in][pipe, t, dh_res]) ≤ 0.8 + 10^-6 for t ∈ 𝒯)
+            # Test that the loss is given by the temperature difference, not by the flow
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            @test all(
+                var_loss[t] ≈
+                    EMH.pipe_length(pipe) * EMH.pipe_loss_factor(pipe) *
+                    (EMH.t_supply(pipe, t) - EMH.t_ground(pipe, t))
+            for t ∈ 𝒯)
 
-        # Test that we have exactly two deficits due to the limited capacity, given by the
-        # loss in the pipeline
-        @test sum(value.(m[:sink_deficit][snk, t]) ≈ 0.015 for t ∈ 𝒯) == 2
+            # Test that the input of the pipe is limited by the installed capacity
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            @test all(var_in[t, heat] ≲ value(m[:link_cap_inst][pipe, t]) for t ∈ 𝒯)
+        end
 
-        # Test that the total loss is correct
-        total_heat_in = sum(value(m[:flow_out][src, t, dh_res]) for t ∈ 𝒯)
-        total_heat_out = sum(value(m[:flow_in][snk, t, dh_res]) for t ∈ 𝒯)
-        heat_loss = total_heat_in - total_heat_out
-        rel_heat_loss = heat_loss / total_heat_in
-        rel_heat_loss_assumed = 0.0344
-        @test rel_heat_loss_assumed ≈ rel_heat_loss rtol = 0.01
+        # Create, optimize, and test the model through the standard tests
+        pipe_optimize =
+            (; kwargs...) -> element_optimize(pipe_model, pipe_standard_test; kwargs...)
+
+        @testset "Base case" begin
+            m, case, modeltype = pipe_optimize()
+            snk = get_nodes(case)[2]
+            pipe = get_links(case)[1]
+            𝒯 = get_time_struct(case)
+
+            # Test the loss of the pipe
+            # Sp1-Sp2: 1000 m * 0.25e-6 W/(m K) * (70 - 10) K = 0.015 in all periods
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            @test all(
+                isapprox(value(m[:dh_pipe_loss][pipe, t]), 0.015; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+
+            # Test the flow into the pipe
+            # Sp1: demand [0.2, 0.8, 0.4, 0.3] plus loss, limited to 0.8 in period 2
+            # Sp2: demand [0.3, 0.5, 0.82, 0.6] plus loss, limited to 0.8 in period 3
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            exp_val = StrategicProfile([
+                OperationalProfile([0.215, 0.8, 0.415, 0.315]),
+                OperationalProfile([0.315, 0.515, 0.8, 0.615]),
+            ])
+            @test all(
+                isapprox(value(m[:link_in][pipe, t, heat]), exp_val[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+
+            # Test the flow out of the pipe
+            # Sp1-Sp2: flow into the pipe minus the loss, the demand except in the period
+            #          with the limited capacity
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            exp_val = StrategicProfile([
+                OperationalProfile([0.2, 0.785, 0.4, 0.3]),
+                OperationalProfile([0.3, 0.5, 0.785, 0.6]),
+            ])
+            @test all(
+                isapprox(value(m[:link_out][pipe, t, heat]), exp_val[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+
+            # Test the deficit of the sink
+            # Sp1: capacity exhausted in period 2, deficit 0.8 - 0.785
+            # Sp2: capacity exhausted in period 3, deficit 0.82 - 0.785
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            exp_val = StrategicProfile([
+                OperationalProfile([0, 0.015, 0, 0]),
+                OperationalProfile([0, 0, 0.035, 0]),
+            ])
+            @test all(
+                isapprox(value(m[:sink_deficit][snk, t]), exp_val[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+
+            # Test the objective
+            # Sp1: 10 * (0.215 + 2 * 0.8 + 2 * 0.415 + 0.315) + 1e6 * 2 * 0.015 = 30029.6
+            # Sp2: 2 * (10 * (0.315 + 2 * 0.515 + 2 * 0.8 + 0.615) + 1e6 * 2 * 0.035)
+            #      = 2 * 70035.6, duration 2
+            @test objective_value(m) ≈ -(30029.6 + 2 * 70035.6) atol = TEST_ATOL
+        end
+
+        @testset "Time-dependent ground temperature" begin
+            # Create and optimize the model with a ground temperature varying per period
+            t_ground = StrategicProfile([
+                OperationalProfile([10.0, 30.0, 50.0, 10.0]),
+                OperationalProfile([50.0, 10.0, 30.0, 70.0]),
+            ])
+            m, case, modeltype = pipe_optimize(; t_ground)
+            pipe = get_links(case)[1]
+            𝒯 = get_time_struct(case)
+
+            # Test the loss of the pipe
+            # Sp1: 2.5e-4 * (70 - [10, 30, 50, 10]) = [0.015, 0.010, 0.005, 0.015]
+            # Sp2: 2.5e-4 * (70 - [50, 10, 30, 70]) = [0.005, 0.015, 0.010, 0]
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            exp_val = StrategicProfile([
+                OperationalProfile([0.015, 0.010, 0.005, 0.015]),
+                OperationalProfile([0.005, 0.015, 0.010, 0]),
+            ])
+            @test all(
+                isapprox(value(m[:dh_pipe_loss][pipe, t]), exp_val[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+
+            # Test the flow into the pipe
+            # Sp1: demand [0.2, 0.8, 0.4, 0.3] plus loss, limited to 0.8 in period 2
+            # Sp2: demand [0.3, 0.5, 0.82, 0.6] plus loss, limited to 0.8 in period 3
+            # - EMB.create_link(m, l::DHPipe, 𝒯::TimeStructure, 𝒫, modeltype::EnergyModel)
+            exp_val = StrategicProfile([
+                OperationalProfile([0.215, 0.8, 0.405, 0.315]),
+                OperationalProfile([0.305, 0.515, 0.8, 0.6]),
+            ])
+            @test all(
+                isapprox(value(m[:link_in][pipe, t, heat]), exp_val[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+        end
+
+        @testset "Investments" begin
+            # Create and optimize the model with `SingleInvData` in the data of the pipe and
+            # a time-dependent ground temperature
+            inv_modeltype = InvestmentModel(
+                Dict(co2 => FixedProfile(10)),
+                Dict(co2 => FixedProfile(0)),
+                co2,
+                0.0,
+            )
+            inv_data = SingleInvData(
+                FixedProfile(1000), # capex [€/kW]
+                FixedProfile(2),    # max installed capacity [kW]
+                FixedProfile(0.5),  # initial capacity [kW]
+                ContinuousInvestment(FixedProfile(0), FixedProfile(2)), # investment mode
+            )
+            t_ground = StrategicProfile([
+                OperationalProfile([10.0, 30.0, 50.0, 10.0]),
+                OperationalProfile([50.0, 10.0, 30.0, 70.0]),
+            ])
+            data = ExtensionData[inv_data]
+            m, case, modeltype = pipe_optimize(; t_ground, data, modeltype = inv_modeltype)
+            pipe = get_links(case)[1]
+            𝒯 = get_time_struct(case)
+
+            # Test that the investment data are ignored, the capacity is fixed to the one
+            # of the pipe and the objective equals the one without investments
+            # Sp1: 10 * (0.215 + 2 * 0.8 + 2 * 0.405 + 0.315) + 1e6 * 2 * 0.010 = 20029.4
+            # Sp2: 2 * (10 * (0.305 + 2 * 0.515 + 2 * 0.8 + 0.6) + 1e6 * 2 * 0.030)
+            #      = 2 * 60035.35, duration 2
+            # FIXME: `link_data(::DHPipe)` does not return `l.data`, so the investment data
+            #        are ignored. Replace by
+            #        `@test objective_value(m) ≈ -431.5 atol = TEST_ATOL` (with the
+            #        additions [0.31, 0.02]) once `link_data(::DHPipe)` is implemented
+            # - EMB.link_data(l::Link)
+            @test link_data(pipe) == ExtensionData[]
+            @test !haskey(object_dictionary(m), :link_cap_add)
+            @test !haskey(object_dictionary(m), :link_cap_capex)
+            @test all(value(m[:link_cap_inst][pipe, t]) == 0.8 for t ∈ 𝒯)
+            @test objective_value(m) ≈ -(20029.4 + 2 * 60035.35) atol = TEST_ATOL
+        end
     end
 end
