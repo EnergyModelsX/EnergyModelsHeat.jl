@@ -55,6 +55,7 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
 - **`cap_lower_bound::Real`**:\
   The lower bound for the capacity is the minimum operating point of the `HeatPump`.
   It can be included for limiting the flexibility of the heat pump.
+  It has to be in the range [0, 1], and a value of `nothing` corresponds to a lower bound of 0.
 
   !!! warning "Lower capacity bound"
       The current implementation requires that the heat pump operates in all operational periods if `cap_lower_bound > 0`.
@@ -69,8 +70,9 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
   It is directly related to the temperature of the `output` resource corresponding to heat.
 
 - **`eff_carnot::TimeProfile`**:\
-  The Carnot efficiency is the ratio bnbetween the real and the Carnot COP, and hence, the relation between the maximum theoretical efficiency and the real efficiency of the heat pump.
+  The Carnot efficiency is the ratio between the real and the Carnot COP, and hence, the relation between the maximum theoretical efficiency and the real efficiency of the heat pump.
   The effective Carnot efficiency depends on the specific heat pump model as well as its operational conditions.
+  It has to be in the range (0, 1].
 
   !!! info "Usage dependent efficiencies"
       The capacity use cannot be included as an influencing factor on the Carnot efficiency as it is implemented as an optimization variable.
@@ -78,11 +80,11 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
       However, the user can utilize the known temperature lifts to adjust the Carnot efficiency profile according to the technical specifications of the heat pump.
 
 - **`input_heat::Resource`**:\
-  The heat input resource corresponds to the lower temperature heat reservoir from which heat is transfered to a higher temperature.
+  The heat input resource corresponds to the lower temperature heat reservoir from which heat is transferred to a higher temperature.
   In most approaches, the input_heat is corresponding to the surrounding (*e.g.*, the air), but it can also correspond to a lower temperature water stream.
 
-- **`driving_force:Resource`**:\
-  The driving force resource provides the energy for transfering the heat from the lower temperature (given by `t_source`) to the higher temperature (given by `t_sink`).
+- **`driving_force::Resource`**:\
+  The driving force resource provides the energy for transferring the heat from the lower temperature (given by `t_source`) to the higher temperature (given by `t_sink`).
   The driving force is in general electricity.
 
 ## [Mathematical description](@id nodes-HeatPump-math)
@@ -90,25 +92,25 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
 In the following mathematical equations, we use the name for variables and functions used in the model.
 Variables are in general represented as
 
-``\texttt{var\_example}[index_1, index_2]``
+``\texttt{var_example}[index_1, index_2]``
 
 with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id nodes-HeatPump-math-var)
 
 The [`HeatPump`](@ref) node uses standard `NetworkNode` variables, as described on the page *[Optimization variables](@extref EnergyModelsBase man-opt_var)*.
 The variables include:
 
-- [``\texttt{opex\_var}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{opex\_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
-- [``\texttt{cap\_use}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{cap\_inst}``](@extref EnergyModelsBase man-opt_var-cap)
-- [``\texttt{flow\_in}``](@extref EnergyModelsBase man-opt_var-flow)
-- [``\texttt{flow\_out}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{opex_var}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{opex_fixed}``](@extref EnergyModelsBase man-opt_var-opex)
+- [``\texttt{cap_use}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{cap_inst}``](@extref EnergyModelsBase man-opt_var-cap)
+- [``\texttt{flow_in}``](@extref EnergyModelsBase man-opt_var-flow)
+- [``\texttt{flow_out}``](@extref EnergyModelsBase man-opt_var-flow)
 
 ### [Constraints](@id nodes-HeatPump-math-con)
 
@@ -124,7 +126,7 @@ These standard constraints are:
 - `constraints_capacity_installed`:
 
   ```math
-  \texttt{cap\_inst}[n, t] = capacity(n, t)
+  \texttt{cap_inst}[n, t] = capacity(n, t)
   ```
 
   !!! tip "Using investments"
@@ -134,25 +136,25 @@ These standard constraints are:
 - `constraints_flow_out`:
 
   ```math
-  \texttt{flow\_out}[n, t, p] =
-  outputs(n, p) \times \texttt{cap\_use}[n, t]
+  \texttt{flow_out}[n, t, p] =
+  outputs(n, p) \times \texttt{cap_use}[n, t]
   \qquad \forall p \in outputs(n) \setminus \{\text{CO}_2\}
   ```
 
 - `constraints_opex_fixed`:
 
   ```math
-  \texttt{opex\_fixed}[n, t_{inv}] = opex\_fixed(n, t_{inv}) \times \texttt{cap\_inst}[n, first(t_{inv})]
+  \texttt{opex_fixed}[n, t_{inv}] = opex\_fixed(n, t_{inv}) \times \texttt{cap_inst}[n, first(t_{inv})]
   ```
 
   !!! tip "Why do we use `first()`"
-      The variable ``\texttt{cap\_inst}`` is declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
+      The variable ``\texttt{cap_inst}`` is declared over all operational periods (see the section on *[Capacity variables](@extref EnergyModelsBase man-opt_var-cap)* for further explanations).
       Hence, we use the function ``first(t_{inv})`` to retrieve the installed capacity in the first operational period of a given strategic period ``t_{inv}`` in the function `constraints_opex_fixed`.
 
 - `constraints_opex_var`:
 
   ```math
-  \texttt{opex\_var}[n, t_{inv}] = \sum_{t \in t_{inv}} opex\_var(n, t) \times \texttt{cap\_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
+  \texttt{opex_var}[n, t_{inv}] = \sum_{t \in t_{inv}} opex\_var(n, t) \times \texttt{cap_use}[n, t] \times scale\_op\_sp(t_{inv}, t)
   ```
 
   !!! tip "The function `scale_op_sp`"
@@ -160,24 +162,24 @@ These standard constraints are:
       It also takes into account potential operational scenarios and their probability as well as representative periods.
 
 - `constraints_ext_data`:\
-  This function is only called for specified data of the storage node, see above.
+  This function is only called for specified data of the node, see above.
 
 The `constraints_capacity` function is extended by implementing the lower capacity bound to limit the lowest possible capacity use:
 
 ```math
-\texttt{cap\_use}[n, t] \geq cap\_lower\_bound(n) \times \texttt{cap\_inst}[n, t]
+\texttt{cap_use}[n, t] \geq cap\_lower\_bound(n) \times \texttt{cap_inst}[n, t]
 ```
 
 The original constraints limiting the capacity to the installed capacity:
 
 ```math
-\texttt{cap\_use}[n, t] \leq \texttt{cap\_inst}[n, t]
+\texttt{cap_use}[n, t] \leq \texttt{cap_inst}[n, t]
 ```
 
-and calling the subfunction `constraints_capacity_installed` to provide bounds for the variable ``\texttt{cap\_inst}[n, t]`` are still called within the function.
+and calling the subfunction `constraints_capacity_installed` to provide bounds for the variable ``\texttt{cap_inst}[n, t]`` are still called within the function.
 
 The input flow constraint for a [`HeatPump`](@ref) node is calculated differently to a [`NetworkNode`](@extref EnergyModelsBase.NetworkNode) as the relationship between `heat_in_resource` and `driving_force_resource` is reflecting the COP of the heat pump.
-Since the input resources are specified via the fields `heat_in_resource` and `driving_force_resource`, and the conversion factors are calculated seperately, the field `inputs` is not required.
+Since the input resources are specified via the fields `heat_in_resource` and `driving_force_resource`, and the conversion factors are calculated separately, the field `inputs` is not required.
 The determination of conversion factors is achieved by extending the `constraints_flow_in` function, separating the calculation for the input flow of heat source and driving force.
 All temperatures are specified in degree Celsius, so the values must be converted into Kelvin by adding 273.15 °C.
 
@@ -185,8 +187,8 @@ Given a heat resource ``p_{heat} = heat\_in\_resource(n)``, we can calculate the
 
 ```math
 \begin{aligned}
-\texttt{flow\_in}&[n, t, p_{heat}] =
-  \texttt{cap\_use}[n, t] \times  \\ &
+\texttt{flow_in}&[n, t, p_{heat}] =
+  \texttt{cap_use}[n, t] \times  \\ &
   \left( 1 - \frac{t\_sink(n, t) - t\_source(n, t)}{eff\_carnot(n,t) \times (t\_sink(n, t) + 273.15)} \right)
 \end{aligned}
 ```
@@ -195,8 +197,8 @@ The input for the ``p_{df} = driving\_force\_resource(n)``
 
 ```math
 \begin{aligned}
-\texttt{flow\_in}&[n, t, p_{df}] =
-  \texttt{cap\_use}[n, t] \times \\ &
+\texttt{flow_in}&[n, t, p_{df}] =
+  \texttt{cap_use}[n, t] \times \\ &
   \frac{t\_sink(n, t) - t\_source(n, t)}{eff\_carnot(n,t) \times (t\_sink(n, t) + 273.15)}
 \end{aligned}
 ```

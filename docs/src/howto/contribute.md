@@ -4,7 +4,7 @@ Contributing to `EnergyModelsHeat` can be achieved in several different ways.
 
 ## [File a bug report](@id how_to-con-bug_rep)
 
-Another approach to contributing to `EnergyModelsHeat` is through filing a bug report as an [_issue_](https://github.com/EnergyModelsX/EnergyModelsHeat.jl/issues/new) when unexpected behaviour is occuring.
+Another approach to contributing to `EnergyModelsHeat` is through filing a bug report as an [_issue_](https://github.com/EnergyModelsX/EnergyModelsHeat.jl/issues/new) when unexpected behaviour is occurring.
 
 When filing a bug report, please follow the following guidelines:
 

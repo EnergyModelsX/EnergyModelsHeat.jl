@@ -13,7 +13,7 @@ function ThermalEnergyStorage{T}(
     @warn(
         "The used implementation of a `ThermalEnergyStorage` will be discontinued in the near future. " *
         "See the documentation for the new implementation including a discharge capacity.\n" *
-        "In practice, one has have to be incorporated:\n" *
+        "In practice, a discharge parameter has to be incorporated:\n" *
         "You must add an `AbstractStorageParameters` after the `level` parameters.\n" *
         "It is recommended to update the existing implementation to the new version.",
         maxlog = 1
@@ -43,7 +43,7 @@ function ThermalEnergyStorage{T}(
     @warn(
         "The used implementation of a `ThermalEnergyStorage` will be discontinued in the near future. " *
         "See the documentation for the new implementation including a discharge capacity.\n" *
-        "In practice, one has have to be incorporated:\n" *
+        "In practice, a discharge parameter has to be incorporated:\n" *
         "You must add an `AbstractStorageParameters` after the `level` parameters.\n" *
         "It is recommended to update the existing implementation to the new version.",
         maxlog = 1
@@ -73,7 +73,7 @@ function ThermalEnergyStorage(
     @warn(
         "The used implementation of a `ThermalEnergyStorage` will be discontinued in the near future. " *
         "See the documentation for the new implementation including a discharge capacity.\n" *
-        "In practice, one has have to be incorporated:\n" *
+        "In practice, a discharge parameter has to be incorporated:\n" *
         "You must add an `AbstractStorageParameters` after the `level` parameters.\n" *
         "It is recommended to update the existing implementation to the new version.",
         maxlog = 1

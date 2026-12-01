@@ -54,7 +54,7 @@ additional check on the data through the function [`check_heat_exchanger`](@ref)
  - The field `cap` is required to be non-negative (similar to the `NetworkNode` check).
  - The value of the field `fixed_opex` is required to be non-negative and
    accessible through a `StrategicPeriod` as outlined in the function
-   `check_fixed_opex(n, 𝒯ᴵⁿᵛ, check_timeprofiles)`.
+   [`check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex).
  - The values of the dictionary `input` and `output` are required to be non-negative
    (similar to the `NetworkNode` check).
  - The field `delta_t_min` is required to be non-negative.
@@ -86,7 +86,7 @@ additional check on the data through the function [`check_heat_exchanger`](@ref)
  - The field `cap` is required to be non-negative (similar to the `NetworkNode` check).
  - The value of the field `fixed_opex` is required to be non-negative and
    accessible through a `StrategicPeriod` as outlined in the function
-   `check_fixed_opex(n, 𝒯ᴵⁿᵛ, check_timeprofiles)`.
+   [`check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex).
  - The values of the dictionary `input` and `output` are required to be non-negative
    (similar to the `NetworkNode` check).
  - The field `delta_t_min` is required to be non-negative.
@@ -131,7 +131,7 @@ additional check on the data.
  - The field `cap` is required to be non-negative (similar to the `NetworkNode` check).
  - The value of the field `fixed_opex` is required to be non-negative and
    accessible through a `StrategicPeriod` as outlined in the function
-   `check_fixed_opex(n, 𝒯ᴵⁿᵛ, check_timeprofiles)`.
+   [`check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex).
  - The values of the dictionary `input` and `output` are required to be non-negative
    (similar to the `NetworkNode` check).
  - The field `cap_lower_bound` is required to be in the range ``[0, 1]`` for all time steps
@@ -178,12 +178,12 @@ additional check on the data.
 - The `TimeProfile` of the field `capacity` in the type in the field `charge` is required
   to be non-negative if the chosen composite type has the field `capacity`.
 - The `TimeProfile` of the field `capacity` in the type in the field `level` is required
-  to be non-negative`.
+  to be non-negative.
 - The `TimeProfile` of the field `capacity` in the type in the field `discharge` is required
   to be non-negative if the chosen composite type has the field `capacity`.
 - The `TimeProfile` of the field `fixed_opex` is required to be non-negative and
   accessible through a `StrategicPeriod` as outlined in the function
-  [`check_fixed_opex(n, 𝒯ᴵⁿᵛ, check_timeprofiles)`] for the chosen composite type .
+  [`check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex) for the chosen composite type.
 - The values of the dictionary `input` are required to be non-negative.
 - The values of the dictionary `output` are required to be non-negative.
 - The value of the field `heat_loss_factor` is required to be in the range ``[0, 1]``.
@@ -232,12 +232,12 @@ additional check on the data.
 - The `TimeProfile` of the field `capacity` in the type in the field `charge` is required
   to be non-negative if the chosen composite type has the field `capacity`.
 - The `TimeProfile` of the field `capacity` in the type in the field `level` is required
-  to be non-negative`.
+  to be non-negative.
 - The `TimeProfile` of the field `capacity` in the type in the field `discharge` is required
   to be non-negative if the chosen composite type has the field `capacity`.
 - The `TimeProfile` of the field `fixed_opex` is required to be non-negative and
   accessible through a `StrategicPeriod` as outlined in the function
-  [`check_fixed_opex(n, 𝒯ᴵⁿᵛ, check_timeprofiles)`] for the chosen composite type .
+  [`check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex) for the chosen composite type.
 - The values of the dictionary `input` are required to be non-negative.
 - The values of the dictionary `output` are required to be non-negative.
 - The value of the field `heat_loss_factor` is required to be in the range ``[0, 1]``.

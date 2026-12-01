@@ -12,7 +12,7 @@ specified resource with a specified loss factor. It has a maximum capacity.
 - **`pipe_length::Float64`** is the pipe length in meters
 - **`pipe_loss_factor::Float64`** is the heat loss factor in [W m⁻¹ K⁻¹].
 - **`t_ground::TimeProfile`** is the ground temperature in °C.
-- **`resource_heat::ResourceHeat` is the resource used by DHPipe
+- **`resource_heat::ResourceHeat`** is the resource used by DHPipe
 - **`formulation::Formulation`** is the used formulation of links. The field
   `formulation` is conditional through usage of a constructor.
 - **`data::Vector{<:ExtensionData}`** is the additional data (*e.g.*, for investments). The

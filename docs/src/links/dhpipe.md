@@ -8,6 +8,16 @@ These heat losses are in general very small, and in any case much smaller than t
 Losses in the return pipe can even be negative in twin pipes, as heat leaks from the supply to the return line.
 Pressure losses are also excluded in the current version of the model; however, pressure losses and the required pumping power are in general very small compared to the heat supply (see, *e.g.*, [KAUKO2022](@cite)).
 
+!!! warning "Heat loss"
+    The loss does not depend on the flow and the flow out of the pipe cannot become negative.
+    The lower bound of 0 of the link flows hence forces the heat entering the pipe to be at least as large as the heat loss in every operational period, *i.e.*:
+
+    ```math
+    \texttt{link_in}[l, t, resource\_heat(l)] \geq \texttt{dh_pipe_loss}[l, t]
+    ```
+
+    The model is infeasible if the loss exceeds the capacity of the pipe.
+
 ## [Introduced type and its fields](@id links-DHPipe-fields)
 
 [`DHPipe`](@ref) is implemented as equivalent to an abstract type [`Link`](@extref EnergyModelsBase.Link).
@@ -28,7 +38,7 @@ Hence, it utilizes the same functions declared in `EnergyModelsBase`.
   If not specified, a `Linear` link is assumed.
   !!! note "Different formulations"
       The current implementation of links does not provide another formulation.
-      Our aim is in a later stage to allow the user to switch fast through different formulations to increase or decrese the complexity of the model.
+      Our aim is in a later stage to allow the user to switch fast through different formulations to increase or decrease the complexity of the model.
 
 ### [Additional fields](@id links-DHPipe-fields-new)
 
@@ -36,7 +46,7 @@ The following additional fields are included for [`DHPipe`](@ref) links:
 
 - **`cap::TimeProfile`** :\
   The maximum heat transport capacity of the pipe.
-  The value should be higer than the expected maximum heat demand for the load the given pipe segment is delivering heat to.
+  The value should be higher than the expected maximum heat demand for the load the given pipe segment is delivering heat to.
   If the link should contain investments through the application of [`EnergyModelsInvestments`](https://energymodelsx.github.io/EnergyModelsInvestments.jl/), it is important to note that you can only use `FixedProfile` or `StrategicProfile` for the capacity, but not `RepresentativeProfile` or `OperationalProfile`.
   In addition, all values have to be non-negative.
 - **`pipe_length::Float64`** :\
@@ -45,12 +55,13 @@ The following additional fields are included for [`DHPipe`](@ref) links:
   It is hence advised to utilize, *e.g.* m as length unit for both.
 - **`pipe_loss_factor::Float64`** :\
   The heat loss factor from the fluid to the ground per meter pipe given in [W/(m K)], [kW/(m K)] or [MW/(m K)], depending on the applied unit for energy.
-  Typical values for heat loss coefficient ($\lambda$) for the insulation in district heating pipes can be found at the website of the DH pipe manufacturer [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
+  Typical values for heat loss coefficient (``\lambda``) for the insulation in district heating pipes can be found at the website of the DH pipe manufacturer [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
   The `pipe_loss_factor` applied in [`DHPipe`](@ref) is however an overall loss factor considering not just the insulation, but also the pipe geometry (see [KVALSVIK2018](@cite)).
-  This loss factor is typically a factor of ten or more higher than the $\lambda$-values given in [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
+  This loss factor is typically a factor of ten or more higher than the ``\lambda``-values given in [LOGSTOR](https://www.logstor.com/district-heating/logstor-lab/lambda-values).
 - **`t_ground::TimeProfile`** :\
   The ground temperature in °C.
-  The gound temperature can be approximated with the ambient temperature.
+  The ground temperature can be approximated with the ambient temperature.
+  It must not be above the supply temperature of `resource_heat` in any operational period, as the heat loss would otherwise be negative.
 - **`resource_heat::ResourceHeat`** :\
   The resource used by DHPipe, which has to be of type [`ResourceHeat`](@ref) and must be equal to a resource flowing out of a `to::Node` and into a `from::Node`.
   [`ResourceHeat`](@ref) contains the supply and (optionally) return temperature applied in the district heating network.
@@ -66,13 +77,13 @@ The following additional fields are included for [`DHPipe`](@ref) links:
 In the following mathematical equations, we use the name for variables and functions used in the model.
 Variables are in general represented as
 
-``\texttt{var\_example}[index_1, index_2]``
+``\texttt{var_example}[index_1, index_2]``
 
 with square brackets, while functions are represented as
 
 ``func\_example(index_1, index_2)``
 
-with paranthesis.
+with parentheses.
 
 ### [Variables](@id links-DHPipe-math-var)
 
@@ -81,21 +92,21 @@ with paranthesis.
 [`DHPipe`](@ref) utilizes standard variables from the [`Link`](@extref EnergyModelsBase.Link) type, as described on the page *[Optimization variables](@extref EnergyModelsBase man-opt_var)*.
 The variables include:
 
-- [``\texttt{link\_in}``](@extref man-opt_var-flow)
-- [``\texttt{link\_out}``](@extref man-opt_var-flow)
+- [``\texttt{link_in}``](@extref man-opt_var-flow)
+- [``\texttt{link_out}``](@extref man-opt_var-flow)
 
 Both variable sets only include the specified `resource_heat` as resource through new methods for [`inputs`](@ref EnergyModelsBase.inputs) and [`outputs`](@ref EnergyModelsBase.outputs).
 
-In addition, [`DHPipe`](@ref) utilizes one of conditional variables for links:
+In addition, [`DHPipe`](@ref) utilizes one of the conditional variables for links:
 
-- [``\texttt{link\_cap\_inst}``](@extref man-opt_var-cap)
+- [``\texttt{link_cap_inst}``](@extref man-opt_var-cap)
 
 #### [Additional variables](@id links-DHPipe-math-add)
 
 It is an advantage to keep track of the heat losses in [`DHPipe`](@ref).
 Hence, an additional variable is declared for heat loss through creating a new method for the function [`variables_link`](@extref EnergyModelsBase.variables_link):
 
-- ``\texttt{dh\_pipe\_loss}[l, t]``: Heat loss in pipe segment ``l`` in operational period ``t`` with a typical unit of MW.\
+- ``\texttt{dh_pipe_loss}[l, t]``: Heat loss in pipe segment ``l`` in operational period ``t`` with a typical unit of MW.\
 
 It is assumed that the heat loss is constant, *i.e.*, independent of the amount of heat transported by the pipe.
 Heat losses thus depend only on the pipe length, the supply and ground temperatures and the `pipe_loss_factor`, as shown by the constraint functions below.
@@ -118,7 +129,7 @@ In addition, all constraints are valid ``\forall t \in T`` (that is in all opera
 The applied standard constraint is `constraints_capacity_installed`:
 
 ```math
-\texttt{link\_cap\_inst}[l, t] = capacity(l, t)
+\texttt{link_cap_inst}[l, t] = capacity(l, t)
 ```
 
 #### [Additional constraints](@id links-DHPipe-math-con-add)
@@ -128,24 +139,17 @@ All additional constraints are created within a new method for the function [`cr
 The calculation of the heat losses is included through the relationship between the flow into and out from the link
 
 ```math
-\texttt{flow\_out}[l, t, resource\_heat(l)] = \texttt{flow\_in}[l, t, resource\_heat(l)] - \texttt{dh\_pipe\_loss}[l, t]
+\texttt{flow_out}[l, t, resource\_heat(l)] = \texttt{flow_in}[l, t, resource\_heat(l)] - \texttt{dh_pipe_loss}[l, t]
 ```
 
 as well as the direct loss
 
 ```math
-\texttt{dh\_pipe\_loss}[l, t] = pipe\_length(l) \times pipe\_loss\_factor(l) \times (t_{supply}(l) - t_{ground}(l))
+\texttt{dh_pipe_loss}[l, t] = pipe\_length(l) \times pipe\_loss\_factor(l) \times (t_{supply}(l) - t_{ground}(l))
 ```
 
 In addition, the heat energy flowing in to the pipe should not exceed the maximum pipe capacity, which is included through the following constraint:
 
 ```math
-\texttt{flow\_in}[l, t, resource\_heat(l)] \leq \texttt{link\_cap\_inst}[l, t]
+\texttt{flow_in}[l, t, resource\_heat(l)] \leq \texttt{link_cap_inst}[l, t]
 ```
-
-!!! warning "Heat loss"
-    To make sure that the amount of heat flowing out of the pipe does not become negative, the heat losses occurring in the pipe should not be higher than the amount of heat entering the pipe, *i.e.*:
-
-    ```math
-    \texttt{flow\_in}[l, t, resource\_heat(l)] > \texttt{dh\_pipe\_loss}[l, t]
-    ```

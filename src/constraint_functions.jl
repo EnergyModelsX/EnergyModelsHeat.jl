@@ -3,7 +3,7 @@
 
 Method for creating the constraints on the maximum capacity of a [`HeatPump`](@ref).
 
-It adds in the addition to the constraints of the standard method the lower bound constraints.
+It adds in addition to the constraints of the standard method the lower bound constraints.
 """
 function EMB.constraints_capacity(m, n::HeatPump, 𝒯::TimeStructure, modeltype::EnergyModel)
     #Part Load Constraint
@@ -21,7 +21,7 @@ end
 
 Method for creating the constraint on the inlet flow to a [`HeatPump`](@ref).
 
-It is utlizing the specified temperature levels, [`heat_in_resource`](@ref) and
+It is utilizing the specified temperature levels, [`heat_in_resource`](@ref) and
 [`driving_force_resource`](@ref) for calculating the values.
 """
 function EMB.constraints_flow_in(m, n::HeatPump, 𝒯::TimeStructure, modeltype::EnergyModel)
@@ -209,7 +209,7 @@ end
         modeltype::EnergyModel,
     )
 
-Method for creating the constraints on the maximum capacity of a [`BoundRateTES`](@ref)
+Method for creating the constraints on the maximum capacity of a [`BoundRateTES`](@ref).
 
 It adjusts the constraints on the capacity of a [`BoundRateTES`](@ref) to account for the
 maximum charge and discharge rates in relation to the installed storage level.

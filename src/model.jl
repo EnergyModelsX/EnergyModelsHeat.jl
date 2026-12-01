@@ -3,8 +3,8 @@
     EMB.variables_link(m, ℒˢᵘᵇ::Vector{<:DHPipe}, 𝒯, modeltype::EnergyModel)
 
 Creates the following additional variable for **ALL** district heating pipe links:
-- `dh_loss[l, t]` is a continuous variable describing the heat los of [`DHPipe`](@ref) `l`
-  operational period `t`.
+- `dh_pipe_loss[l, t]` is a continuous variable describing the heat loss of
+  [`DHPipe`](@ref) `l` in operational period `t`.
 """
 function EMB.variables_link(m, ℒˢᵘᵇ::Vector{<:DHPipe}, 𝒯, modeltype::EnergyModel)
     @variable(m, dh_pipe_loss[ℒˢᵘᵇ, 𝒯])

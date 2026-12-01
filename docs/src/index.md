@@ -8,10 +8,11 @@ The following types are introduced:
 2. a `Link` [`DHPipe`](@ref),
 3. a `NetworkNode` [`HeatPump`](@ref),
 4. a `Storage` [`ThermalEnergyStorage`](@ref) and [`BoundRateTES`](@ref),
-5. a utility type [`PinchData`](@ref), and
-6. a `NetworkNode` [`HeatExchanger`](@ref).
+5. a utility type [`PinchData`](@ref),
+6. a `NetworkNode` [`HeatExchanger`](@ref), and
+7. a `NetworkNode` [`DirectHeatUpgrade`](@ref EnergyModelsHeat.DirectHeatUpgrade).
 
-The new introduced types are also documented in the *[public library](@ref lib-pub)* as well as the corresponding pages.
+The newly introduced types are also documented in the *[public library](@ref lib-pub)* as well as the corresponding pages.
 
 ## [`ResourceHeat`](@ref resources-ResourceHeat)
 
@@ -32,16 +33,17 @@ The input flow is now dependent on the temperature profile of the source and sin
 
 ## [`ThermalEnergyStorage`](@ref nodes-TES)
 
-Thermal energy storage differs from standard storage node as they experience a constant loss dependent on the storage volume and not the charging or discharging of the storage.
-This change requires direct adjustments to the storage balance that cannot be incorporated in the variable ``\texttt{stor\_level\_Δ\_op}``.
+Thermal energy storage differs from standard storage nodes as they experience a constant loss dependent on the storage volume and not the charging or discharging of the storage.
+This change requires direct adjustments to the storage balance that cannot be incorporated in the variable ``\texttt{stor_level_Δ_op}``.
 The current implementation assumes a loss independent of the operational period.
-As a consequence, it is assumed that the tempreature outside of the thermal energy storage does not change in the operational periods.
+As a consequence, it is assumed that the temperature outside of the thermal energy storage does not change in the operational periods.
 
 ## [`HeatExchanger`](@ref nodes-HeatExchanger)
 
-A lot of process produce surplus heat as a side stream.
+A lot of processes produce surplus heat as a side stream.
 The utilization of the heat is however limited by the fact that heat exchangers have a minimum temperature approach as design parameter to minimize the surface area.
 This is accounted for in the heat exchanger node utilizing the concepts of `ResourceHeat`.
+The [`DirectHeatUpgrade`](@ref EnergyModelsHeat.DirectHeatUpgrade) node additionally upgrades surplus heat that is too cold for the district heating network by a driving force, *e.g.*, electricity.
 
 ## Manual outline
 
@@ -111,7 +113,7 @@ Depth = 1
 
 ```@contents
 Pages = [
-    "background/background.md",
+    "background/heat_integration.md",
 ]
 Depth = 1
 ```

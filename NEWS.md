@@ -6,6 +6,14 @@
 
 * Added `EMB.link_data` for `DHPipe` so that the investment data in `data` are no longer ignored and investments in a `DHPipe` are possible.
 
+### Documentation
+
+* Updated the docstrings of the thermal energy storages, heat exchangers, and `DHPipe`, and documented the heat exchanger assumptions in the public library.
+* Corrected the level balance of the thermal energy storages, the flows of the `HeatExchanger`, and the loss of the `DHPipe` in the documentation.
+* Removed the page on the removed bioCHP model, the empty `reference/api.md`, and the historic note on `EnergyModelsGUI` versions in the README.
+* Fixed the reference to the tests in the how-to on simple conversion and the duplicated anchors in the internal library.
+* Switched to MathJax 3 for numbered equation references and renamed the background page to `heat_integration.md`.
+
 ### Tests
 
 * Restructured the test set with one file and a single `@testitem` per element or abstract supertype.

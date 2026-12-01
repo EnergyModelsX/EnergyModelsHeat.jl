@@ -211,8 +211,10 @@ Data for fixed temperature intervals used to calculate available energy from sur
 source operating at `T_SH_hot` and `T_SH_cold`, with `ΔT_min` between surplus source and the
 district heating network operating at `T_DH_hot` and `T_DH_cold`.
 
-This struct is used internally, and it is calculated from the supply and return temperatures
-of the `ResourceHeat` going in and out of the `AbstractHeatExchanger`.
+It is created by [`pinch_data`](@ref) from the supply and return temperatures of the
+[`ResourceHeat`](@ref)s going in and out of the `AbstractHeatExchanger` and the field
+`delta_t_min` of the node. It is not read from the field `data` of a node, so there is no
+need to provide it there.
 """
 struct PinchData{
     TP1<:TimeProfile,
@@ -229,28 +231,29 @@ struct PinchData{
 end
 
 """
-    abstract type AbstractTES <: Storage{T}
+    abstract type AbstractTES{T} <: Storage{T}
 
 Abstract supertype for all thermal energy storage nodes.
 """
 abstract type AbstractTES{T} <: Storage{T} end
 
 """
-    struct ThermalEnergyStorage{T} <: Storage{T}
+    struct ThermalEnergyStorage{T} <: AbstractTES{T}
 
-A `ThermalEnergyStorage` that functions mostly like a [`RefStorage`](@extref EnergyModelsBase.RefStorage)
-with the additional option to include a discharge rate and thermal energy losses. Heat losses
-are quantified through a heat loss factor that describes the amount of thermal energy that is
-lost in relation to the storage level from the previous timeperiod.
+A `ThermalEnergyStorage` that functions mostly like a
+[`RefStorage`](@extref EnergyModelsBase.RefStorage) with the additional option to include a
+discharge rate and thermal energy losses. Heat losses are quantified through a heat loss
+factor that describes the amount of thermal energy that is lost in relation to the storage
+level from the previous operational period.
 
 The main difference to [`RefStorage`](@extref EnergyModelsBase.RefStorage) is that these
 heat losses do not occur while charging or discharging, *i.e.*, they are proportional to the
 storage level.
 
 !!! warning "StorageBehavior"
-    `BoundRateTES` in its current implementation only supports
-    [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) as storage behavior
-    when using [`RepresentativePeriods`](@extref TimeStruct.RepresentativePeriods).
+    `ThermalEnergyStorage` in its current implementation only supports
+    [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) as storage
+    behavior when using [`RepresentativePeriods`](@extref TimeStruct.RepresentativePeriods).
     This input is not a required input due to the inclusion of a constructor.
 
 # Fields
@@ -258,13 +261,15 @@ storage level.
 - **`charge::AbstractStorageParameters`** are the charging parameters of the
   `ThermalEnergyStorage` node. Depending on the chosen type, the charge parameters can
   include variable OPEX, fixed OPEX, and/or a capacity.
-- **`level::AbstractStorageParameters`** are the level parameters of the `ThermalEnergyStorage`.
-  Depending on the chosen type, the charge parameters can include variable OPEX and/or fixed OPEX.
+- **`level::AbstractStorageParameters`** are the level parameters of the
+  `ThermalEnergyStorage`. Depending on the chosen type, the level parameters can include
+  variable OPEX and/or fixed OPEX.
 - **`discharge::AbstractStorageParameters`** are the discharging parameters of the
   `ThermalEnergyStorage` node. Depending on the chosen type, the discharge parameters can
   include variable OPEX, fixed OPEX, and/or a capacity.
-  - **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
-- **`heat_loss_factor::Float64`** are the relative heat losses in percent.
+- **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
+- **`heat_loss_factor::Float64`** is the relative heat loss as a fraction of the storage
+  level per operational period of duration 1.
 - **`input::Dict{<:Resource,<:Real}`** are the input [`Resource`](@extref EnergyModelsBase.Resource)s
   with conversion value `Real`.
 - **`output::Dict{<:Resource,<:Real}`** are the generated [`Resource`](@extref EnergyModelsBase.Resource)s
@@ -372,7 +377,8 @@ ratio between the (dis-)charge rate and the installed storage capacity.
 - **`level::AbstractStorageParameters`** are the level parameters of the `BoundRateTES`.
   Depending on the chosen type, the level parameters can include variable OPEX and/or fixed OPEX.
 - **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
-- **`heat_loss_factor::Float64`** are the relative heat losses in percent.
+- **`heat_loss_factor::Float64`** is the relative heat loss as a fraction of the storage
+  level per operational period of duration 1.
 - **`level_discharge::Float64`** is the ratio of maximum discharge rate and installed storage level.
 - **`level_charge::Float64`** is the ratio of maximum charge rate and installed storage level.
 - **`input::Dict{<:Resource,<:Real}`** are the input [`Resource`](@extref EnergyModelsBase.Resource)s
@@ -464,9 +470,10 @@ function BoundRateTES(
 end
 
 """
-    heat_loss_factor(n::ThermalEnergyStorage)
+    heat_loss_factor(n::AbstractTES)
 
-Returns the heat loss factor for storage `n`.
+Returns the heat loss factor for thermal energy storage `n`, *i.e.*, the fraction of the
+storage level lost per operational period of duration 1.
 """
 heat_loss_factor(n::AbstractTES) = n.heat_loss_factor
 
@@ -485,7 +492,7 @@ Returns the ratio of the maximum charge rate and storage level capacity for TES 
 level_charge(n::BoundRateTES) = n.level_charge
 
 """
-    struct DirectHeatUpgrade
+    struct DirectHeatUpgrade{A<:HeatExchangerAssumptions,T<:Real} <: AbstractHeatExchanger
 
 A `DirectHeatUpgrade` node to upgrade "raw" surplus energy from other processes to
 "available" energy that can be used in the District Heating network.
@@ -501,11 +508,12 @@ to limit heat exchange to equal mass flow in the two circuits.
 - **`opex_var::TimeProfile`** is the variable operating expense per energy unit produced.
 - **`opex_fixed::TimeProfile`** is the fixed operating expense.
 - **`input::Dict{<:Resource, <:Real}`** are the input `Resource`s with conversion value `Real`.
-  Valid inputs are: one `Heat` resource and one power resource.
+  Valid inputs are: one heat resource and one power resource.
 - **`output::Dict{<:Resource, <:Real}`** are the generated `Resource`s with conversion value
-  `Real`. Valid output is a single `Heat` resource
-- **`data::Vector{<:ExtensionData}`** is the additional data. The pinch data must be included
-  here.
+  `Real`. Valid output is a single heat resource.
+- **`data::Vector{<:ExtensionData}`** is the additional data (*e.g.*, for emissions). The
+  pinch data is not included here, as it is derived from the heat resources and
+  `delta_t_min` of the node by [`pinch_data`](@ref).
 - **`delta_t_min`** is the ΔT_min for the heat exchanger.
 """
 struct DirectHeatUpgrade{A<:HeatExchangerAssumptions,T<:Real} <: AbstractHeatExchanger

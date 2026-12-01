@@ -1,7 +1,7 @@
 # [Update your model to the latest versions](@id how_to-update)
 
 `EnergyModelsHeat` is still in a pre-release version.
-Hence, there are frequently breaking changes occuring, although we plan to keep backwards compatibility.
+Hence, there are frequently breaking changes occurring, although we plan to keep backwards compatibility.
 This document is designed to provide users with information regarding how they have to adjust their nodal descriptions to keep compatibility to the latest changes.
 
 ## [Adjustments from 0.1.2](@id how_to-update-01)

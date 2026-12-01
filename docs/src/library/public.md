@@ -6,7 +6,6 @@
 EnergyModelsHeat
 ```
 
-
 ## [`Resource` types](@id lib-pub-res-types)
 
 ```@docs
@@ -29,9 +28,6 @@ HeatExchanger
 EnergyModelsHeat.DirectHeatUpgrade
 ```
 
-!!! todo "Changes"
-    Once exported, remove `EnergyModelsHeat.` in front of `DirectHeatUpgrade`
-
 ### [`Data` types](@id lib-pub-data-types)
 
 ```@docs
@@ -41,9 +37,6 @@ PinchData
 ### [Auxiliary types](@id lib-pub-aux-types)
 
 ```@docs
+EnergyModelsHeat.EqualMassFlows
+EnergyModelsHeat.DifferentMassFlows
 ```
-
-!!! todo "Changes"
-    To be added, once docstrings are written:
-    - `EqualMassFlows`
-    - `DifferentMassFlows`

@@ -23,9 +23,8 @@ EMH.eff_carnot
 EMH.t_sink
 EMH.t_source
 EMH.cap_lower_bound
-EMH.heat_in_resource
-EMH.driving_force_resource
-EMH.heat_out_resource
+EMH.heat_in_resource(::HeatPump)
+EMH.driving_force_resource(::HeatPump)
 ```
 
 ## [`ThermalEnergyStorage`](@id lib-int-met_field-thermalenergystorage)
@@ -37,5 +36,11 @@ EMH.level_charge
 ```
 
 ## [`HeatExchanger`](@id lib-int-met_field-heatexchanger)
+
+```@docs
+EMH.heat_in_resource(::EMH.AbstractHeatExchanger)
+EMH.heat_out_resource(::EMH.AbstractHeatExchanger)
+EMH.driving_force_resource(::EMH.DirectHeatUpgrade)
+```
 
 ## [`PinchData`](@id lib-int-met_field-pinchdata)
