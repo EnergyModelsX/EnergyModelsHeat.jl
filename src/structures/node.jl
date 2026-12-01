@@ -530,3 +530,27 @@ DirectHeatUpgrade(id, cap, opex_var, opex_fixed, input, output, data, delta_t_mi
         data,
         delta_t_min,
     )
+
+"""
+    heat_in_resource(n::AbstractHeatExchanger)
+
+Returns the resource for heat input for heat exchanger `n`, *i.e.*, the only
+[`ResourceHeat`](@ref) of the inputs.
+"""
+heat_in_resource(n::AbstractHeatExchanger) = first(filter(is_heat, inputs(n)))
+
+"""
+    heat_out_resource(n::AbstractHeatExchanger)
+
+Returns the resource for heat output for heat exchanger `n`, *i.e.*, the only
+[`ResourceHeat`](@ref) of the outputs.
+"""
+heat_out_resource(n::AbstractHeatExchanger) = first(filter(is_heat, outputs(n)))
+
+"""
+    driving_force_resource(n::DirectHeatUpgrade)
+
+Returns the resource for the driving force (*e.g.*, electricity) of `DirectHeatUpgrade` `n`,
+*i.e.*, the only resource of the inputs that is not a [`ResourceHeat`](@ref).
+"""
+driving_force_resource(n::DirectHeatUpgrade) = first(filter(!is_heat, inputs(n)))

@@ -55,7 +55,7 @@ function EMB.constraints_flow_in(
     modeltype::EnergyModel,
 )
     # Define capacity by power in
-    power = only(filter(!is_heat, inputs(n)))
+    power = driving_force_resource(n)
 
     # Constraint for the individual input stream connections
     @constraint(m, [t ∈ 𝒯],
@@ -77,8 +77,8 @@ function EMB.constraints_flow_out(
     𝒯::TimeStructure,
     modeltype::EnergyModel,
 ) where {A,T}
-    heat_surplus = only(inputs(n))
-    heat_available = only(outputs(n))
+    heat_surplus = heat_in_resource(n)
+    heat_available = heat_out_resource(n)
     pd = pinch_data(n)
 
     # Available heat output is a fraction `dh_fraction` of heat input
@@ -109,10 +109,10 @@ function EMB.constraints_flow_out(
 ) where {A,T}
     pd = pinch_data(n)
     # Only allow two inputs, one heat and one other (power)
-    power = only(filter(!is_heat, inputs(n)))
-    heat_surplus = only(filter(is_heat, inputs(n)))
+    power = driving_force_resource(n)
+    heat_surplus = heat_in_resource(n)
     # Only allow one output, must be heat
-    heat_available = only(filter(is_heat, outputs(n)))
+    heat_available = heat_out_resource(n)
 
     # Available heat output is a fraction of heat input and the upgrade (using extra power)
     for t ∈ 𝒯

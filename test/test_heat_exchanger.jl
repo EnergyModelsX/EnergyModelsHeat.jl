@@ -10,6 +10,7 @@
     co2 = ResourceEmit("CO₂", 1.0)
     heat_sur = ResourceHeat("Surplus heat", 100, 60)
     heat_dh = ResourceHeat("District heat", 70, 40)
+    heat_other = ResourceHeat("Other heat", 80, 50)
 
     """
         hx_case(; kwargs...)
@@ -39,6 +40,7 @@
         cap = FixedProfile(100),
         input = el_type == HeatExchanger ? Dict(heat_sur => 1) :
                 Dict(heat_sur => 1, power => 1),
+        output_extra = Dict{Resource,Real}(),
         𝒯 = TwoLevel([1, 2], SimpleTimes([1, 1, 2, 2, 2]); op_per_strat = 8.0),
         modeltype = OperationalModel(
             Dict(co2 => FixedProfile(100)),
@@ -47,7 +49,7 @@
         ),
     )
         heat_use = ResourceHeat("Usable heat", t_dh_hot, FixedProfile(40))
-        𝒫 = [power, gas, heat_sur, heat_use, co2]
+        𝒫 = [power, gas, heat_sur, heat_other, heat_use, co2]
 
         # Sources of all non-heat inputs
         𝒫ᵉˣᵗ = [p for p ∈ keys(input) if !EMH.is_heat(p)]
@@ -67,7 +69,7 @@
                 FixedProfile(0),
                 FixedProfile(0),
                 input,
-                Dict(heat_use => 1),
+                Dict(heat_use => 1, output_extra...),
                 ExtensionData[],
                 delta_t_min,
             ),
@@ -105,6 +107,8 @@
         # Set the global to true to suppress the error message
         EMB.TEST_ENV = true
 
+        # Test that the fields of a `HeatExchanger` are correctly checked
+        # - EMB.check_node(n::HeatExchanger, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
         @testset "HeatExchanger" begin
             el_type = HeatExchanger
 
@@ -112,18 +116,8 @@
             # - EMB.check_node_default(n::NetworkNode, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
             @test_throws AssertionError hx_model(; el_type, cap = FixedProfile(-8))
 
-            # FIXME: a negative `delta_t_min` is not caught, as the type has no check. Replace
-            #        by `@test_throws AssertionError hx_model(; el_type, delta_t_min = -5)`
-            #        once the check is implemented
-            # - EMB.check_node(n::Node, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
-            @test isa(hx_model(; el_type, delta_t_min = -5)[1], JuMP.Model)
-
-            # FIXME: a second input is caught by `only` while creating the model, not by a
-            #        check. Replace by `@test_throws AssertionError hx_model(; el_type,
-            #        input)` once the check is implemented
-            # - EMB.constraints_flow_out(m, n::HeatExchanger{A,T}, 𝒯::TimeStructure, modeltype::EnergyModel)
-            input = Dict(heat_sur => 1, power => 1)
-            @test_throws ArgumentError hx_model(; el_type, input)
+            # Test that the check of the heat exchangers is called through a negative ΔT_min
+            @test_throws AssertionError hx_model(; el_type, delta_t_min = -5)
         end
 
         # Test that the fields of a `DirectHeatUpgrade` are correctly checked
@@ -135,46 +129,42 @@
             # - EMB.check_node_default(n::NetworkNode, 𝒯::TimeStructure, modeltype::EnergyModel, check_timeprofiles::Bool)
             @test_throws AssertionError hx_model(; el_type, cap = FixedProfile(-8))
 
+            # Test that the check of the heat exchangers is called with one input that is no
+            # heat through a missing driving force
+            input = Dict(heat_sur => 1)
+            @test_throws AssertionError hx_model(; el_type, input)
+
             # Test that an upgrade larger than 1 is detected
             # Sp1: ΔT_min = 70 gives (100 - 100 + 70) / (100 - 40) > 1 in the upgrade periods
             @test_throws AssertionError hx_model(; el_type, delta_t_min = 70)
 
-            # FIXME: a second non-heat input is caught by `only` while creating the model,
-            #        not by a check. Replace by `@test_throws AssertionError hx_model(;
-            #        el_type, input)` once the check is implemented
-            # - EMB.constraints_flow_in(m, n::DirectHeatUpgrade, 𝒯::TimeStructure, modeltype::EnergyModel)
-            input = Dict(heat_sur => 1, power => 1, gas => 1)
-            @test_throws ArgumentError hx_model(; el_type, input)
+            # Test that the upgrade is only checked for valid inputs and outputs, as the
+            # pinch data cannot be created otherwise
+            input = Dict(heat_sur => 1, heat_other => 1, power => 1)
+            @test_throws AssertionError hx_model(; el_type, input)
         end
 
-        # FIXME: a second heat input or output is caught by `only`, not by a check. Replace
-        #        both assertions by `@test_throws AssertionError EMH.pinch_data(n_in)`
-        #        and `EMH.pinch_data(n_out)` once the check is implemented
-        # - EMH.pinch_data(n::AbstractHeatExchanger)
-        heat_other = ResourceHeat("Other heat", 80, 50)
-        @testset "Pinch data - $(nameof(el_type))" for el_type ∈ el_types
-            n_in = el_type(
-                "element",
-                FixedProfile(8),
-                FixedProfile(1),
-                FixedProfile(2),
-                Dict(heat_sur => 1, heat_other => 1),
-                Dict(heat_dh => 1),
-                ExtensionData[],
-                5,
-            )
-            n_out = el_type(
-                "element",
-                FixedProfile(8),
-                FixedProfile(1),
-                FixedProfile(2),
-                Dict(heat_sur => 1),
-                Dict(heat_dh => 1, heat_other => 1),
-                ExtensionData[],
-                5,
-            )
-            @test_throws ArgumentError EMH.pinch_data(n_in)
-            @test_throws ArgumentError EMH.pinch_data(n_out)
+        # Test that the fields shared by all heat exchangers are correctly checked
+        # - EMH.check_heat_exchanger(n::AbstractHeatExchanger, n_other::Int)
+        @testset "check_heat_exchanger" begin
+            # Test that a negative ΔT_min is caught
+            @test_throws AssertionError hx_model(; delta_t_min = -5)
+
+            # Test that a second heat input is caught
+            input = Dict(heat_sur => 1, heat_other => 1)
+            @test_throws AssertionError hx_model(; input)
+
+            # Test that an input that is no heat is caught
+            input = Dict(heat_sur => 1, power => 1)
+            @test_throws AssertionError hx_model(; input)
+
+            # Test that a second heat output is caught
+            output_extra = Dict(heat_other => 1)
+            @test_throws AssertionError hx_model(; output_extra)
+
+            # Test that an output that is no heat is caught
+            output_extra = Dict(power => 1)
+            @test_throws AssertionError hx_model(; output_extra)
         end
 
         # Set the global to false to allow for error messages again
@@ -223,7 +213,14 @@
                 @test EMB.outputs(n) == [heat_dh]
                 @test EMB.outputs(n, heat_dh) == 1
                 @test EMB.node_data(n) == ExtensionData[]
+
+                # New functions of EnergyModelsHeat
+                @test EMH.heat_in_resource(n) == heat_sur
+                @test EMH.heat_out_resource(n) == heat_dh
             end
+
+            # New functions of EnergyModelsHeat for a single subtype
+            @test EMH.driving_force_resource(nodes[2]) == power
         end
 
         @testset "Pinch data" begin
@@ -348,15 +345,15 @@
             𝒯 = get_time_struct(case)
             A = first(typeof(n).parameters)
             pd = EMH.pinch_data(n)
-            h_sur = only(filter(EMH.is_heat, EMB.inputs(n)))
-            h_dh = only(filter(EMH.is_heat, EMB.outputs(n)))
+            h_sur = EMH.heat_in_resource(n)
+            h_dh = EMH.heat_out_resource(n)
 
             # Reassign the values of the variables
             var_in = value.(m[:flow_in][n, :, :])
             var_out = value.(m[:flow_out][n, :, :])
 
             if isa(n, EMH.DirectHeatUpgrade)
-                p = only(filter(!EMH.is_heat, EMB.inputs(n)))
+                p = EMH.driving_force_resource(n)
                 𝒯ᵘᵖ = [t for t ∈ 𝒯 if EMH.dh_upgrade(A, pd, t) > 0]
                 𝒯ᵖˡ = [t for t ∈ 𝒯 if EMH.dh_upgrade(A, pd, t) ≤ 0]
 
