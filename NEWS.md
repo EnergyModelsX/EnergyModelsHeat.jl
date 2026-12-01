@@ -2,6 +2,10 @@
 
 ## Unversioned
 
+### Bugfixes
+
+* Added `EMB.link_data` for `DHPipe` so that the investment data in `data` are no longer ignored and investments in a `DHPipe` are possible.
+
 ### Tests
 
 * Restructured the test set with one file and a single `@testitem` per element or abstract supertype.

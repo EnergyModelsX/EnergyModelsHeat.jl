@@ -117,11 +117,11 @@
         @testset "Extraction functions" begin
             # Functions of EnergyModelsBase
             @test formulation(pipe) == Linear()
-            @test link_data(pipe) == ExtensionData[]
 
             # New methods of EnergyModelsHeat for functions of EnergyModelsBase
             @test capacity(pipe) == FixedProfile(0.8)
             @test all(capacity(pipe, t) == 0.8 for t ∈ 𝒯)
+            @test link_data(pipe) == ExtensionData[]
             @test inputs(pipe) == [heat]
             @test outputs(pipe) == [heat]
 
@@ -302,8 +302,9 @@
                 co2,
                 0.0,
             )
+            capex = StrategicProfile([2000, 1000])
             inv_data = SingleInvData(
-                FixedProfile(1000), # capex [€/kW]
+                capex,              # capex [€/kW]
                 FixedProfile(2),    # max installed capacity [kW]
                 FixedProfile(0.5),  # initial capacity [kW]
                 ContinuousInvestment(FixedProfile(0), FixedProfile(2)), # investment mode
@@ -316,22 +317,34 @@
             m, case, modeltype = pipe_optimize(; t_ground, data, modeltype = inv_modeltype)
             pipe = get_links(case)[1]
             𝒯 = get_time_struct(case)
+            𝒯ᴵⁿᵛ = strategic_periods(𝒯)
 
-            # Test that the investment data are ignored, the capacity is fixed to the one
-            # of the pipe and the objective equals the one without investments
-            # Sp1: 10 * (0.215 + 2 * 0.8 + 2 * 0.405 + 0.315) + 1e6 * 2 * 0.010 = 20029.4
-            # Sp2: 2 * (10 * (0.305 + 2 * 0.515 + 2 * 0.8 + 0.6) + 1e6 * 2 * 0.030)
-            #      = 2 * 60035.35, duration 2
-            # FIXME: `link_data(::DHPipe)` does not return `l.data`, so the investment data
-            #        are ignored. Replace by
-            #        `@test objective_value(m) ≈ -431.5 atol = TEST_ATOL` (with the
-            #        additions [0.31, 0.02]) once `link_data(::DHPipe)` is implemented
-            # - EMB.link_data(l::Link)
-            @test link_data(pipe) == ExtensionData[]
-            @test !haskey(object_dictionary(m), :link_cap_add)
-            @test !haskey(object_dictionary(m), :link_cap_capex)
-            @test all(value(m[:link_cap_inst][pipe, t]) == 0.8 for t ∈ 𝒯)
-            @test objective_value(m) ≈ -(20029.4 + 2 * 60035.35) atol = TEST_ATOL
+            # Test the investment variables
+            # Sp1: demand 0.8 plus loss 0.010 in period 2 requires 0.81, the initial
+            #      capacity of the investment data (0.5) replaces that of the pipe
+            # Sp2: demand 0.82 plus loss 0.010 in period 3 requires 0.83, the additional
+            #      0.02 is added in Sp2 instead of Sp1 due to the lower capex
+            # - EMB.link_data(l::DHPipe)
+            exp_add = StrategicProfile([0.31, 0.02])
+            exp_inst = StrategicProfile([0.81, 0.83])
+            @test all(
+                isapprox(value(m[:link_cap_add][pipe, t_inv]), exp_add[t_inv]; atol = TEST_ATOL)
+            for t_inv ∈ 𝒯ᴵⁿᵛ)
+            @test all(
+                isapprox(value(m[:link_cap_inst][pipe, t]), exp_inst[t]; atol = TEST_ATOL)
+            for t ∈ 𝒯)
+            @test all(
+                isapprox(
+                    value(m[:link_cap_capex][pipe, t_inv]),
+                    capex[t_inv] * exp_add[t_inv];
+                    atol = TEST_ATOL,
+                )
+            for t_inv ∈ 𝒯ᴵⁿᵛ)
+
+            # Test the objective
+            # Sp1: 10 * (0.215 + 2 * 0.81 + 2 * 0.405 + 0.315) + 2000 * 0.31 = 649.6
+            # Sp2: 2 * 10 * (0.305 + 2 * 0.515 + 2 * 0.83 + 0.6) + 1000 * 0.02 = 91.9
+            @test objective_value(m) ≈ -(649.6 + 91.9) atol = TEST_ATOL
         end
     end
 end
