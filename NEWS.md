@@ -21,6 +21,7 @@
 * Each file has the testsets *Check functions*, *Utility functions*, *Constructor methods*, and *Constraint implementation* with a case builder and expected values derived by hand.
 * Added the shared helper file `test/utils.jl` with the `@testsnippet` `TestUtils` (`TEST_ATOL`, `OPTIMIZER`, `≲`, `≳`, and `element_optimize`).
 * Bugs and missing checks found by the new tests are tested in their current behavior and marked with `FIXME`.
+* The examples are run in a separate process using only the environment of the `examples` folder, so that a missing dependency of an example fails the tests and the active environment of the test session is not changed.
 
 ### Other changes
 
