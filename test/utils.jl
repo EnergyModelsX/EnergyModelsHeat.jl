@@ -2,6 +2,7 @@
 # Helpers of the element test sets, used through `setup = [TestUtils]` in a `@testitem`
 @testsnippet TestUtils begin
     using EnergyModelsBase
+    using EnergyModelsInputs
     using EnergyModelsInvestments
     using HiGHS
     using JuMP
@@ -9,6 +10,7 @@
 
     const EMB = EnergyModelsBase
     const EMH = EnergyModelsHeat
+    const EMInp = EnergyModelsInputs
     const EMI = EnergyModelsInvestments
     const TS = TimeStruct
 

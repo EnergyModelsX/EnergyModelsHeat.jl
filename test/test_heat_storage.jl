@@ -601,5 +601,94 @@
             end
         end
     end
+
+    # Test that an `AbstractTES` can be read from and written to input files
+    @testset "Input processing" begin
+        # Declare the input data of the nodes of the case
+        level_data = Dict(
+            "storage_behavior" => "CyclicRepresentative",
+            "level_parameters_type" => "StorCapOpexFixed",
+            "level_capacity" => 20,
+            "level_OPEX_fixed" => 0.8,
+            "resource_stored" => "Heat",
+            "heat_loss_factor" => 0.1,
+            "input" => Dict("Heat" => 1),
+            "output" => Dict("Heat" => 1),
+        )
+        tes_data = Dict(
+            ThermalEnergyStorage => Dict(
+                "type" => "ThermalEnergyStorage",
+                "charge_parameters_type" => "StorCapOpexFixed",
+                "charge_capacity" => 10,
+                "charge_OPEX_fixed" => 0.5,
+                "discharge_parameters_type" => "StorCapOpexFixed",
+                "discharge_capacity" => 5,
+                "discharge_OPEX_fixed" => 0.2,
+                level_data...,
+            ),
+            BoundRateTES => Dict(
+                "type" => "BoundRateTES",
+                "charge_to_level_capacity_ratio" => 0.125,
+                "discharge_to_level_capacity_ratio" => 0.25,
+                level_data...,
+            ),
+        )
+
+        # Test that the nodes are created from the input data
+        # - EMInp.create_single_node(node_type::Type{ThermalEnergyStorage}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        # - EMInp.create_single_node(node_type::Type{BoundRateTES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading - $(nameof(el_type))" for el_type ∈ el_types
+            case, modeltype = tes_case(; el_type)
+            case_data = EMInp.CaseData(get_time_struct(case), get_products(case), modeltype)
+            node_type = EMInp.NODE_MAP[string(nameof(el_type))]
+            args = (tes_data[el_type], case_data, BaseStoryline(), modeltype)
+            n = EMInp.create_single_node(node_type, "TES", args...)
+
+            # Compare the node with the node of the case
+            n_ref = get_nodes(case)[2]
+            fnames = fieldnames(el_type)
+            @test typeof(n) == typeof(n_ref)
+            @test all(getproperty(n, f) == getproperty(n_ref, f) for f ∈ fnames)
+        end
+
+        # Test that the discharge of a `ThermalEnergyStorage` is unlimited and without costs
+        # if no discharge parameters are given
+        # - EMInp.create_single_node(node_type::Type{ThermalEnergyStorage}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading without discharge" begin
+            case, modeltype = tes_case()
+            case_data = EMInp.CaseData(get_time_struct(case), get_products(case), modeltype)
+            data_nodis = filter(
+                p -> !startswith(first(p), "discharge"),
+                tes_data[ThermalEnergyStorage],
+            )
+            args = ("TES", data_nodis, case_data, BaseStoryline(), modeltype)
+            n = EMInp.create_single_node(ThermalEnergyStorage, args...)
+            @test discharge(n) == StorOpexVar(FixedProfile(0))
+        end
+
+        # Test that the nodes are written to and read from input files
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::ThermalEnergyStorage)
+        @testset "Writing - $(nameof(el_type))" for el_type ∈ [ThermalEnergyStorage]
+            # Write the case and read it again
+            case, modeltype = tes_case(; el_type)
+            𝒯 = get_time_struct(case)
+            dir = mktempdir()
+            create_input_files(case, modeltype, dir; casename = "case_tes")
+            case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_tes"))
+            n = only(filter(x -> isa(x, AbstractTES), get_nodes(case_inp)))
+
+            # Compare the node with the node of the case
+            n_ref = get_nodes(case)[2]
+            @test typeof(n) == typeof(n_ref)
+            @test level(n) == level(n_ref)
+            @test storage_resource(n) == heat
+            @test Dict(p => inputs(n, p) for p ∈ inputs(n)) == Dict(heat => 1)
+            @test Dict(p => outputs(n, p) for p ∈ outputs(n)) == Dict(heat => 1)
+            @test node_data(n) == ExtensionData[]
+            @test EMH.heat_loss_factor(n) == 0.1
+            @test charge(n) == charge(n_ref)
+            @test discharge(n) == discharge(n_ref)
+        end
+    end
 end
 #! format: on
