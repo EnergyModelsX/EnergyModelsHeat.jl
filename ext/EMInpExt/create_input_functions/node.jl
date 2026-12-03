@@ -19,6 +19,7 @@ function EMInp.add_additional_fields!(
     map::OrderedDict{String,Any},
     ::BoundRateTES,
 )
+    map["heat_loss_factor"] = EMH.heat_loss_factor
     map["charge_to_level_capacity_ratio"] = EMH.level_charge
     map["discharge_to_level_capacity_ratio"] = EMH.level_discharge
 end

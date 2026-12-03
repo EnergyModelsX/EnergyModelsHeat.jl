@@ -634,6 +634,12 @@
             ),
         )
 
+        # Declare the fields that differ between the types
+        type_fields = Dict(
+            ThermalEnergyStorage => [:charge, :discharge],
+            BoundRateTES => [:level_charge, :level_discharge],
+        )
+
         # Test that the nodes are created from the input data
         # - EMInp.create_single_node(node_type::Type{ThermalEnergyStorage}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
         # - EMInp.create_single_node(node_type::Type{BoundRateTES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
@@ -668,7 +674,8 @@
 
         # Test that the nodes are written to and read from input files
         # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::ThermalEnergyStorage)
-        @testset "Writing - $(nameof(el_type))" for el_type ∈ [ThermalEnergyStorage]
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::BoundRateTES)
+        @testset "Writing - $(nameof(el_type))" for el_type ∈ el_types
             # Write the case and read it again
             case, modeltype = tes_case(; el_type)
             𝒯 = get_time_struct(case)
@@ -686,8 +693,9 @@
             @test Dict(p => outputs(n, p) for p ∈ outputs(n)) == Dict(heat => 1)
             @test node_data(n) == ExtensionData[]
             @test EMH.heat_loss_factor(n) == 0.1
-            @test charge(n) == charge(n_ref)
-            @test discharge(n) == discharge(n_ref)
+
+            # Compare the fields of a single type
+            @test all(getproperty(n, f) == getproperty(n_ref, f) for f ∈ type_fields[el_type])
         end
     end
 end
