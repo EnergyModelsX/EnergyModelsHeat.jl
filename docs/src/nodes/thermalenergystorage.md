@@ -88,6 +88,8 @@ For [`BoundRateTES`](@ref), two additional fields specify the maximum charging a
   \end{aligned}
   ```
 
+The fields in input files are described in the Sections *[`ThermalEnergyStorage`](@ref how_to-inp-ThermalEnergyStorage)* and *[`BoundRateTES`](@ref how_to-inp-BoundRateTES)* of the page on input files.
+
 ## [Mathematical description](@id nodes-TES-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

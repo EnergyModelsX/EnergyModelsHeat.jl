@@ -90,6 +90,7 @@ Depth = 1
 ```@contents
 Pages = [
     "howto/simple_conversion.md",
+    "howto/use_input_files.md",
     "howto/update_models.md",
     "howto/contribute.md",
 ]

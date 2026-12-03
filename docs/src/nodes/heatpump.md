@@ -87,6 +87,8 @@ The [`HeatPump`](@ref) is a subtype of the [`NetworkNode`](@extref EnergyModelsB
   The driving force resource provides the energy for transferring the heat from the lower temperature (given by `t_source`) to the higher temperature (given by `t_sink`).
   The driving force is in general electricity.
 
+The fields in input files are described in the Section *[`HeatPump`](@ref how_to-inp-HeatPump)* of the page on input files.
+
 ## [Mathematical description](@id nodes-HeatPump-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

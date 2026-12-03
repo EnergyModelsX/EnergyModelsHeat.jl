@@ -21,6 +21,7 @@ cp("NEWS.md", news; force = true)
 links = InterLinks(
     "TimeStruct" => "https://sintefore.github.io/TimeStruct.jl/stable/",
     "EnergyModelsBase" => "https://energymodelsx.github.io/EnergyModelsBase.jl/stable/",
+    "EnergyModelsInputs" => "https://energymodelsx.github.io/EnergyModelsInputs.jl/stable/",
 )
 
 bib = CitationBibliography(joinpath(@__DIR__, "src", "references.bib"))
@@ -30,7 +31,7 @@ Documenter.makedocs(
     format = Documenter.HTML(;
         prettyurls = get(ENV, "CI", "false") == "true",
         edit_link = "main",
-        assets = String[],
+        assets = ["assets/custom.css"],
         mathengine = Documenter.MathJax3(),
     ),
     modules = [EnergyModelsHeat],
@@ -54,6 +55,7 @@ Documenter.makedocs(
         ],
         "How to" => [
             "Use surplus heat for DH" => "howto/simple_conversion.md",
+            "Use input files" => "howto/use_input_files.md",
             "Update models" => "howto/update_models.md",
             "Contribute to EnergyModelsHeat" => "howto/contribute.md",
         ],
