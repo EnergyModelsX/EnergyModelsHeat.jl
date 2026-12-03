@@ -1,0 +1,14 @@
+power: 
+  type : ResourceCarrier
+  co2_intensity : 0.0
+heat_lt: 
+  type : ResourceHeat
+  temperature_supply : 30
+  temperature_return : 30
+heat_ht: 
+  type : ResourceHeat
+  temperature_supply : 80
+  temperature_return : 30
+CO2:
+  type : ResourceEmit
+  co2_intensity : 1.0

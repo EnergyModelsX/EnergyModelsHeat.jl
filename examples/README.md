@@ -15,4 +15,8 @@ exdir = joinpath(pkgdir(EnergyModelsHeat), "examples")
 
 # Include the following code into the Julia REPL to run the low temperature district heating example
 include(joinpath(exdir, "district_heating.jl"))
+
+# Include the following code into the Julia REPL to run the same example with the case read
+# from input files through EnergyModelsInputs
+include(joinpath(exdir, "district_heating_input.jl"))
 ```

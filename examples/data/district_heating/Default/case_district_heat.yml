@@ -1,0 +1,80 @@
+techs:
+  electricity_source:
+    type: RefSource
+    capacity: 30
+    OPEX_variable: Default/time_series/el_price.csv
+    OPEX_fixed: 0
+    output:
+      power: 1
+
+  district_heat_source:
+    type: RefSource
+    capacity: 50
+    OPEX_variable: 10
+    OPEX_fixed: 0
+    output:
+      heat_lt: 1
+
+  heat_pump:
+    type: HeatPump
+    capacity: 30
+    minimum_load: 0.0
+    temperature_source: 30
+    temperature_sink: 80
+    carnot_efficiency: 0.5
+    OPEX_variable: 0
+    OPEX_fixed: 0
+    resource_heat: heat_lt
+    resource_driving_force: power
+    output:
+      heat_ht: 1
+
+  thermal_energy_storage:
+    type: ThermalEnergyStorage
+    storage_behavior: CyclicStrategic
+    charge_parameters_type: StorCap
+    level_parameters_type: StorCap
+    charge_capacity: 10
+    level_capacity: 200
+    resource_stored: heat_ht
+    heat_loss_factor: 0.02
+    input:
+      heat_ht: 1
+    output:
+      heat_ht: 1
+
+  ht_heat_demand:
+    type: RefSink
+    capacity: Default/time_series/heat_demand.csv
+    penalty_surplus: 100
+    penalty_deficit: 100
+    input:
+      heat_ht: 1
+
+links:
+  electricity_source-heat_pump:
+    <<: *default_direct
+    from: electricity_source
+    to: heat_pump
+  district_heat_source-heat_pump:
+    type: DHPipe
+    formulation: Linear
+    from: district_heat_source
+    to: heat_pump
+    capacity: 50
+    pipeline_length: 2000000.0
+    pipeline_loss_factor: 2.5e-8
+    temperature_ground: 10
+    resource_heat: heat_lt
+  heat_pump-thermal_energy_storage:
+    <<: *default_direct
+    from: heat_pump
+    to: thermal_energy_storage
+  heat_pump-ht_heat_demand:
+    <<: *default_direct
+    from: heat_pump
+    to: ht_heat_demand
+  thermal_energy_storage-ht_heat_demand:
+    <<: *default_direct
+    from: thermal_energy_storage
+    to: ht_heat_demand
