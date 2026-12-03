@@ -28,6 +28,39 @@ function EMInp.create_single_node(
     )
 end
 function EMInp.create_single_node(
+    node_type::Union{Type{HeatExchanger},Type{DirectHeatUpgrade}},
+    id,
+    node_data::Dict,
+    case_data::AbstractCaseData,
+    storyline::AbstractStoryline,
+    modeltype::EnergyModel,
+)
+    # Extract the time structure and the resources
+    𝒯 = get_time_struct(case_data)
+    𝒫 = get_products(case_data)
+    dir_data = data_path(case_data)
+
+    # Extract the assumption of the heat exchanger, `DifferentMassFlows` if not specified
+    if haskey(node_data, "assumptions_type")
+        assumption = map_type(ASSUMPTIONS_MAP, node_data, "assumptions_type")
+    else
+        assumption = DifferentMassFlows
+    end
+
+    # Create the node
+    delta_t_min = node_data["delta_T_min"]
+    return node_type{assumption,typeof(delta_t_min)}(
+        id,
+        time_profile(node_data["capacity"], 𝒯, dir_data),
+        time_profile(node_data["OPEX_variable"], 𝒯, dir_data),
+        time_profile(node_data["OPEX_fixed"], 𝒯, dir_data),
+        resource_dict(Dict(node_data["input"]), 𝒫),
+        resource_dict(Dict(node_data["output"]), 𝒫),
+        create_data(node_type, node_data, case_data, modeltype),
+        delta_t_min,
+    )
+end
+function EMInp.create_single_node(
     node_type::Type{ThermalEnergyStorage},
     id,
     node_data::Dict,

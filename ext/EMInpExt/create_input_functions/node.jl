@@ -25,6 +25,13 @@ function EMInp.add_additional_fields!(
 end
 function EMInp.add_additional_fields!(
     map::OrderedDict{String,Any},
+    ::EMH.AbstractHeatExchanger,
+)
+    map["assumptions_type"] = x -> nameof(first(typeof(x).parameters))
+    map["delta_T_min"] = x -> x.delta_t_min
+end
+function EMInp.add_additional_fields!(
+    map::OrderedDict{String,Any},
     ::ThermalEnergyStorage,
 )
     map["heat_loss_factor"] = EMH.heat_loss_factor
