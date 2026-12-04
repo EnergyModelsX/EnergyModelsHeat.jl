@@ -261,7 +261,7 @@ storage level.
 - **`discharge::AbstractStorageParameters`** are the discharging parameters of the
   `ThermalEnergyStorage` node. Depending on the chosen type, the discharge parameters can
   include variable OPEX, fixed OPEX, and/or a capacity.
-  - **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
+- **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
 - **`heat_loss_factor::Float64`** are the relative heat losses as a fraction (in the range
   ``[0, 1]``) of the storage level of the previous time period.
 - **`input::Dict{<:Resource,<:Real}`** are the input [`Resource`](@extref EnergyModelsBase.Resource)s
@@ -464,7 +464,7 @@ function BoundRateTES(
 end
 
 """
-    LevelDependentRateTES{T} <: AbstractTES{T}
+    struct LevelDependentRateTES{T} <: AbstractTES{T}
 
 A `LevelDependentRateTES` that functions mostly like a [`RefStorage`](@extref EnergyModelsBase.RefStorage)
 with the additional option to include thermal losses and state-of-charge dependent charge and
@@ -472,35 +472,42 @@ discharge rates. Heat losses are quantified through a heat loss factor that desc
 amount of thermal energy that is lost in relation to the storage level from the previous
 time period.
 
-Charge and discharge limits can follow c-rate curves defined by one to three anchor points
-(`c_rate_points_charge` and `c_rate_points_discharge`). For charging, the curve starts at
-`(0, capacity(charge))` and interpolates through the provided points in ascending order of
-storage level. For discharging, the curve starts at `(capacity(level), capacity(discharge))`
-and interpolates through the provided points in descending order of storage level. With more
-than one anchor point, piecewise-linear constraints and binaries are introduced to select the
-active region.
+The maximum charge and discharge rates follow piecewise linear curves of the storage level,
+described by the [`StorBounds`](@ref) in the fields `charge_bounds` and `discharge_bounds`.
+These bounds are expressed in normalized coordinates, that is the storage level is given as a
+fraction of the installed level capacity and the rate as a fraction of the installed charge or
+discharge capacity. They are hence independent of the installed capacities and remain valid if
+these capacities differ between strategic periods.
+
+Binary variables for identifying the active segment of a curve are only introduced if the
+curve requires them, that is if the corresponding [`StorBounds`](@ref) is a
+`StorBounds{ConcaveBounds}`.
 
 !!! warning "StorageBehavior"
     `LevelDependentRateTES` in its current implementation only supports
-    [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) as storage behavior.
-    This input is not a required input due to the utilization of an inner constructor.
+    [`CyclicRepresentative`](@extref EnergyModelsBase.CyclicRepresentative) as storage behavior
+    when using [`RepresentativePeriods`](@extref TimeStruct.RepresentativePeriods).
+    This input is not a required input due to the inclusion of a constructor.
 
 # Fields
 - **`id`** is the name/identifier of the node.
-- **`charge::AbstractStorageParameters`** are the charging parameters of the
-  `LevelDependentRateTES` node. Depending on the chosen type, the charge parameters can
-  include variable OPEX, fixed OPEX, and/or a capacity.
-- **`level::AbstractStorageParameters`** are the level parameters of the `LevelDependentRateTES`.
-  Depending on the chosen type, the charge parameters can include variable OPEX and/or fixed OPEX.
-- **`discharge::AbstractStorageParameters`** are the discharging parameters of the
-  `LevelDependentRateTES` node. Depending on the chosen type, the discharge parameters can
-  include variable OPEX, fixed OPEX, and/or a capacity.
+- **`charge::UnionCapacity`** are the charging parameters of the `LevelDependentRateTES`
+  node. A charge capacity is required as the c-rate curve is normalized against it.
+  Depending on the chosen type, the charge parameters can include variable and/or fixed OPEX.
+- **`level::UnionCapacity`** are the level parameters of the `LevelDependentRateTES`. A level
+  capacity is required as the c-rate curve is normalized against it. Depending on the chosen
+  type, the level parameters can include variable and/or fixed OPEX.
+- **`discharge::UnionCapacity`** are the discharging parameters of the
+  `LevelDependentRateTES` node. A discharge capacity is required as the c-rate curve is
+  normalized against it. Depending on the chosen type, the discharge parameters can include
+  variable and/or fixed OPEX.
 - **`stor_res::Resource`** is the stored [`Resource`](@extref EnergyModelsBase.Resource).
-- **`heat_loss_factor::Float64`** is the relative heat loss per operational period duration.
-- **`c_rate_points_charge::Vector{<:Vector{<:Real}}`** are one to three `(level, rate)` pairs
-  in ascending storage-level order describing the maximum charge rate at the previous level.
-- **`c_rate_points_discharge::Vector{<:Vector{<:Real}}`** are one to three `(level, rate)` pairs
-  in descending storage-level order describing the maximum discharge rate at the previous level.
+- **`heat_loss_factor::Float64`** are the relative heat losses as a fraction (in the range
+  ``[0, 1]``) of the storage level of the previous time period.
+- **`charge_bounds::StorBounds`** are the normalized bounds on the charge rate as a function
+  of the storage level, constructed through [`ChargeStorBounds`](@ref).
+- **`discharge_bounds::StorBounds`** are the normalized bounds on the discharge rate as a
+  function of the storage level, constructed through [`DischargeStorBounds`](@ref).
 - **`input::Dict{<:Resource,<:Real}`** are the input [`Resource`](@extref EnergyModelsBase.Resource)s
   with conversion value `Real`.
 - **`output::Dict{<:Resource,<:Real}`** are the generated [`Resource`](@extref EnergyModelsBase.Resource)s
@@ -512,13 +519,13 @@ active region.
 """
 struct LevelDependentRateTES{T} <: AbstractTES{T}
     id::Any
-    charge::EMB.AbstractStorageParameters
-    level::EMB.AbstractStorageParameters
-    discharge::EMB.AbstractStorageParameters
+    charge::EMB.UnionCapacity
+    level::EMB.UnionCapacity
+    discharge::EMB.UnionCapacity
     stor_res::Resource
     heat_loss_factor::Float64
-    c_rate_points_charge::Vector{<:Vector{<:Real}}
-    c_rate_points_discharge::Vector{<:Vector{<:Real}}
+    charge_bounds::StorBounds
+    discharge_bounds::StorBounds
     input::Dict{<:Resource,<:Real}
     output::Dict{<:Resource,<:Real}
     data::Vector{<:ExtensionData}
@@ -526,13 +533,13 @@ end
 
 function LevelDependentRateTES{T}(
     id,
-    charge::EMB.AbstractStorageParameters,
-    level::EMB.AbstractStorageParameters,
-    discharge::EMB.AbstractStorageParameters,
+    charge::EMB.UnionCapacity,
+    level::EMB.UnionCapacity,
+    discharge::EMB.UnionCapacity,
     stor_res::Resource,
     heat_loss_factor::Float64,
-    c_rate_points_charge::Vector{<:Vector{<:Real}},
-    c_rate_points_discharge::Vector{<:Vector{<:Real}},
+    charge_bounds::StorBounds,
+    discharge_bounds::StorBounds,
     input::Dict{<:Resource,<:Real},
     output::Dict{<:Resource,<:Real},
 ) where {T<:EMB.StorageBehavior}
@@ -543,8 +550,8 @@ function LevelDependentRateTES{T}(
         discharge,
         stor_res,
         heat_loss_factor,
-        c_rate_points_charge,
-        c_rate_points_discharge,
+        charge_bounds,
+        discharge_bounds,
         input,
         output,
         ExtensionData[],
@@ -553,13 +560,13 @@ end
 
 function LevelDependentRateTES(
     id::Any,
-    charge::EMB.AbstractStorageParameters,
-    level::EMB.AbstractStorageParameters,
-    discharge::EMB.AbstractStorageParameters,
+    charge::EMB.UnionCapacity,
+    level::EMB.UnionCapacity,
+    discharge::EMB.UnionCapacity,
     stor_res::Resource,
     heat_loss_factor::Float64,
-    c_rate_points_charge::Vector{<:Vector{<:Real}},
-    c_rate_points_discharge::Vector{<:Vector{<:Real}},
+    charge_bounds::StorBounds,
+    discharge_bounds::StorBounds,
     input::Dict{<:Resource,<:Real},
     output::Dict{<:Resource,<:Real},
     data::Vector{<:ExtensionData},
@@ -571,8 +578,8 @@ function LevelDependentRateTES(
         discharge,
         stor_res,
         heat_loss_factor,
-        c_rate_points_charge,
-        c_rate_points_discharge,
+        charge_bounds,
+        discharge_bounds,
         input,
         output,
         data,
@@ -581,13 +588,13 @@ end
 
 function LevelDependentRateTES(
     id::Any,
-    charge::EMB.AbstractStorageParameters,
-    level::EMB.AbstractStorageParameters,
-    discharge::EMB.AbstractStorageParameters,
+    charge::EMB.UnionCapacity,
+    level::EMB.UnionCapacity,
+    discharge::EMB.UnionCapacity,
     stor_res::Resource,
     heat_loss_factor::Float64,
-    c_rate_points_charge::Vector{<:Vector{<:Real}},
-    c_rate_points_discharge::Vector{<:Vector{<:Real}},
+    charge_bounds::StorBounds,
+    discharge_bounds::StorBounds,
     input::Dict{<:Resource,<:Real},
     output::Dict{<:Resource,<:Real},
 )
@@ -598,8 +605,8 @@ function LevelDependentRateTES(
         discharge,
         stor_res,
         heat_loss_factor,
-        c_rate_points_charge,
-        c_rate_points_discharge,
+        charge_bounds,
+        discharge_bounds,
         input,
         output,
         ExtensionData[],
@@ -607,17 +614,89 @@ function LevelDependentRateTES(
 end
 
 """
-    c_rate_points_charge(n::LevelDependentRateTES)
+    LevelDependentRateTES{T}(id, charge, level, discharge, stor_res, heat_loss_factor, levels_charge, rates_charge, levels_discharge, rates_discharge, input, output, data)
+    LevelDependentRateTES(id, charge, level, discharge, stor_res, heat_loss_factor, levels_charge, rates_charge, levels_discharge, rates_discharge, input, output, data)
 
-Return the `(level, rate)` breakpoints that shape the charge c-rate curve.
-"""
-c_rate_points_charge(n::LevelDependentRateTES) = n.c_rate_points_charge
-"""
-    c_rate_points_discharge(n::LevelDependentRateTES)
+Convenience constructors of a [`LevelDependentRateTES`](@ref) that create the
+[`StorBounds`](@ref) of the two c-rate curves from the normalized interior breakpoints
+through the functions [`ChargeStorBounds`](@ref) and [`DischargeStorBounds`](@ref).
 
-Return the `(level, rate)` breakpoints that shape the discharge c-rate curve.
+The field `data` is optional and defaults to an empty vector.
 """
-c_rate_points_discharge(n::LevelDependentRateTES) = n.c_rate_points_discharge
+function LevelDependentRateTES{T}(
+    id,
+    charge::EMB.UnionCapacity,
+    level::EMB.UnionCapacity,
+    discharge::EMB.UnionCapacity,
+    stor_res::Resource,
+    heat_loss_factor::Float64,
+    levels_charge::AbstractVector{<:Real},
+    rates_charge::AbstractVector{<:Real},
+    levels_discharge::AbstractVector{<:Real},
+    rates_discharge::AbstractVector{<:Real},
+    input::Dict{<:Resource,<:Real},
+    output::Dict{<:Resource,<:Real},
+    data::Vector{<:ExtensionData} = ExtensionData[],
+) where {T<:EMB.StorageBehavior}
+    return LevelDependentRateTES{T}(
+        id,
+        charge,
+        level,
+        discharge,
+        stor_res,
+        heat_loss_factor,
+        ChargeStorBounds(levels_charge, rates_charge),
+        DischargeStorBounds(levels_discharge, rates_discharge),
+        input,
+        output,
+        data,
+    )
+end
+
+function LevelDependentRateTES(
+    id::Any,
+    charge::EMB.UnionCapacity,
+    level::EMB.UnionCapacity,
+    discharge::EMB.UnionCapacity,
+    stor_res::Resource,
+    heat_loss_factor::Float64,
+    levels_charge::AbstractVector{<:Real},
+    rates_charge::AbstractVector{<:Real},
+    levels_discharge::AbstractVector{<:Real},
+    rates_discharge::AbstractVector{<:Real},
+    input::Dict{<:Resource,<:Real},
+    output::Dict{<:Resource,<:Real},
+    data::Vector{<:ExtensionData} = ExtensionData[],
+)
+    return LevelDependentRateTES{CyclicRepresentative}(
+        id,
+        charge,
+        level,
+        discharge,
+        stor_res,
+        heat_loss_factor,
+        levels_charge,
+        rates_charge,
+        levels_discharge,
+        rates_discharge,
+        input,
+        output,
+        data,
+    )
+end
+
+"""
+    charge_bounds(n::LevelDependentRateTES)
+
+Returns the normalized [`StorBounds`](@ref) limiting the charge rate of storage `n`.
+"""
+charge_bounds(n::LevelDependentRateTES) = n.charge_bounds
+"""
+    discharge_bounds(n::LevelDependentRateTES)
+
+Returns the normalized [`StorBounds`](@ref) limiting the discharge rate of storage `n`.
+"""
+discharge_bounds(n::LevelDependentRateTES) = n.discharge_bounds
 
 """
     heat_loss_factor(n::AbstractTES)

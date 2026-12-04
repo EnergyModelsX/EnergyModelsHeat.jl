@@ -150,6 +150,10 @@ end
 
 In the case of a [`AbstractTES`](@ref), the lowest level iterator is adjusted as the loss
 is dependent on the level at the beginning of the operational period.
+
+It furthermore calls the function [`constraints_rate_bounds`](@ref) for creating potential
+limits on the charge and discharge rates that depend on the storage level of the previous
+operational period.
 """
 function EMB.constraints_level_iterate(
     m,
@@ -175,6 +179,12 @@ function EMB.constraints_level_iterate(
             prev_level * heat_loss_factor(n) * duration(t)
         )
 
+        # Potential limits on the charge and discharge rates that depend on the storage level
+        # of the previous operational period. They are created here so that they utilize the
+        # same previous level as the mass balance, also in the first operational period of a
+        # substructure, in which the previous level follows from the cyclic constraint.
+        constraints_rate_bounds(m, n, t, prev_level, modeltype)
+
         # Constraint for avoiding starting below 0 if the previous operational level is
         # nothing
         EMB.constraints_level_bounds(m, n, t, cyclic_pers, modeltype)
@@ -194,7 +204,6 @@ Method for creating the constraints on the maximum capacity of a [`BoundRateTES`
 It adjusts the constraints on the capacity of a [`BoundRateTES`](@ref) to account for the
 maximum charge and discharge rates in relation to the installed storage level.
 """
-
 function EMB.constraints_capacity(
     m,
     n::BoundRateTES,
@@ -220,357 +229,165 @@ function EMB.constraints_capacity(
 end
 
 """
-    EMB.constraints_capacity(m, n::LevelDependentRateTES, 𝒯::TimeStructure, modeltype::OperationalModel)
+    EMB.constraints_capacity(m, n::LevelDependentRateTES, 𝒯::TimeStructure, modeltype::EnergyModel)
 
 Method for creating the constraints on the maximum capacity of a [`LevelDependentRateTES`](@ref).
 
-It adjusts the capacity constraints to account for state-of-charge dependent charge and
-discharge limits. The limits are drawn from the c-rate anchor points on the node (one to three
-per direction); the rate allowed in operational period `t` depends on the storage level at the
-end of the previous operational period `t_prev`.
-
-With a single anchor point the limit is a single line. With two or three anchor points the
-curve is piecewise linear, and the binary variables `bin_region_charge`/`bin_region_discharge`
-(declared in [`EMB.variables_node`](@ref)) together with a big-``M`` formulation select the
-active region. Because the node is restricted to an `OperationalModel`, all slopes and
-intercepts are fixed parameters, so every big-``M`` is computed tightly from the geometry (the
-installed level capacity for the region-selection bounds, and the smallest lift that keeps each
-inactive rate segment above the installed rate) instead of a single loose constant. This keeps
-the inactive constraints non-binding without weakening the model's relaxation.
-
-!!! warning "Only operational models are supported"
-    This method only dispatches on an [`OperationalModel`](@extref EnergyModelsBase.OperationalModel).
-    With an [`InvestmentModel`](@extref EnergyModelsBase.InvestmentModel) the installed storage,
-    charge and discharge capacities become decision variables instead of fixed parameters. The
-    slopes and intercepts of the c-rate curves then depend on those capacity variables, so the
-    rate limit would multiply a capacity variable by the storage-level variable
-    ``\\texttt{stor\\_level}[n, t_{prev}]``. This product of two decision variables is a
-    bilinear (nonconvex quadratic) term, which the linear/mixed-integer-linear solvers used in
-    this package (*e.g.*, `HiGHS`) cannot handle. A [`LevelDependentRateTES`](@ref) must
-    therefore be used with an [`OperationalModel`](@extref EnergyModelsBase.OperationalModel).
+It creates the standard bounds on the level, charge, and discharge capacities. The
+state-of-charge dependent limits on the charge and discharge rates are *not* created here, but
+in [`constraints_rate_bounds`](@ref), as they require the storage level of the previous
+operational period.
 """
 function EMB.constraints_capacity(
     m,
     n::LevelDependentRateTES,
     𝒯::TimeStructure,
-    modeltype::OperationalModel,
+    modeltype::EnergyModel,
 )
-    @constraint(m, [t ∈ 𝒯], m[:stor_level][n, t] <= m[:stor_level_inst][n, t])
-    @constraint(m, [t ∈ 𝒯], m[:stor_charge_use][n, t] <= m[:stor_charge_inst][n, t])
-    @constraint(m, [t ∈ 𝒯], m[:stor_discharge_use][n, t] <= m[:stor_discharge_inst][n, t])
+    @constraint(m, [t ∈ 𝒯], m[:stor_level][n, t] ≤ m[:stor_level_inst][n, t])
+    @constraint(m, [t ∈ 𝒯], m[:stor_charge_use][n, t] ≤ m[:stor_charge_inst][n, t])
+    @constraint(m, [t ∈ 𝒯], m[:stor_discharge_use][n, t] ≤ m[:stor_discharge_inst][n, t])
 
     constraints_capacity_installed(m, n, 𝒯, modeltype)
+end
 
-    ### CHARGING ###
+"""
+    constraints_rate_bounds(m, n::AbstractTES, t, lvl_prev, modeltype::EnergyModel)
 
-    x_1_c = c_rate_points_charge(n)[1][1]
-    y_1_c = c_rate_points_charge(n)[1][2]
+Add the state-of-charge dependent limits on the charge and discharge rates of storage `n` in
+operational period `t`, given the storage level `lvl_prev` of the previous operational period.
 
-    if length(c_rate_points_charge(n)) == 1
-        @info "Using linear C_rate gradient for charging of $n."
+The function is called from the lowest level iterator of
+[`EMB.constraints_level_iterate`](@ref EnergyModelsBase.constraints_level_iterate) so that
+`lvl_prev` is the *identical* expression that is used in the storage balance. The limits are
+hence also imposed in the first operational period of each substructure, in which `lvl_prev`
+is given by the cyclic constraint of the chosen
+[`StorageBehavior`](@extref EnergyModelsBase.StorageBehavior).
 
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
+The default method does not create any constraints, as only a [`LevelDependentRateTES`](@ref)
+has level dependent rates.
+"""
+constraints_rate_bounds(m, n::AbstractTES, t, lvl_prev, modeltype::EnergyModel) = nothing
+"""
+    constraints_rate_bounds(m, n::LevelDependentRateTES, t, lvl_prev, modeltype::EnergyModel)
 
-            m_charge = (y_1_c - capacity(charge(n), t)) / x_1_c
-            b_charge = capacity(charge(n), t)
+When the node is a [`LevelDependentRateTES`](@ref), the limits are created for both the charge
+and the discharge rate through the function [`constraints_cap_bounds`](@ref).
+"""
+function constraints_rate_bounds(
+    m,
+    n::LevelDependentRateTES,
+    t,
+    lvl_prev,
+    modeltype::EnergyModel,
+)
+    constraints_cap_bounds(
+        m,
+        n,
+        t,
+        lvl_prev,
+        m[:stor_charge_use][n, t],
+        capacity(charge(n), t),
+        charge_bounds(n),
+        modeltype,
+    )
+    constraints_cap_bounds(
+        m,
+        n,
+        t,
+        lvl_prev,
+        m[:stor_discharge_use][n, t],
+        capacity(discharge(n), t),
+        discharge_bounds(n),
+        modeltype,
+    )
+end
 
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_charge * m[:stor_level][n, t_prev] + b_charge
-            )
-        end
-    elseif length(c_rate_points_charge(n)) == 2
-        x_2_c = c_rate_points_charge(n)[2][1]
-        y_2_c = c_rate_points_charge(n)[2][2]
+"""
+    constraints_cap_bounds(m, n::LevelDependentRateTES, t, lvl_prev, rate, cap_rate, bounds::StorBounds, modeltype::EnergyModel)
 
-        @warn "Using piecewise linear C-rate gradients for charging of $n. This introduces binary variables."
+Limit the rate variable `rate` of operational period `t` by the piecewise linear `bounds`
+evaluated at the previous storage level `lvl_prev`.
 
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
+`cap_rate` is the installed charge or discharge capacity in period `t`. As the `bounds` are
+normalized, both the level and the rate are scaled with the respective installed capacities.
 
-            cap_charge = capacity(charge(n), t)
-            level_cap = capacity(level(n), t_prev)
-            region_bin = m[:bin_region_charge][n, t, 1]
+The method is dispatched on the type of the `bounds`.
+"""
+function constraints_cap_bounds(
+    m,
+    n::LevelDependentRateTES,
+    t,
+    lvl_prev,
+    rate,
+    cap_rate,
+    bounds::StorBounds{ConvexBounds},
+    modeltype::EnergyModel,
+)
+    cap_lvl = capacity(level(n), t)
 
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_1_c + (level_cap - x_1_c) * region_bin
-            )
-            @constraint(m, m[:stor_level][n, t_prev] >= x_1_c - x_1_c * (1 - region_bin))
-
-            m_1_charge = (y_1_c - cap_charge) / x_1_c
-            b_1_charge = cap_charge
-            m_2_charge = (y_2_c - y_1_c) / (x_2_c - x_1_c)
-            b_2_charge = y_2_c - m_2_charge * x_2_c
-
-            M_1 = max(
-                0.0,
-                cap_charge - min(
-                    m_1_charge * x_1_c + b_1_charge,
-                    m_1_charge * level_cap + b_1_charge,
-                ),
-            )
-            M_2 = max(0.0, cap_charge - min(b_2_charge, m_2_charge * x_1_c + b_2_charge))
-
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_1_charge * m[:stor_level][n, t_prev] + b_1_charge + region_bin * M_1
-            )
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_2_charge * m[:stor_level][n, t_prev] + b_2_charge +
-                (1 - region_bin) * M_2
-            )
-        end
-    elseif length(c_rate_points_charge(n)) == 3
-        x_2_c = c_rate_points_charge(n)[2][1]
-        y_2_c = c_rate_points_charge(n)[2][2]
-        x_3_c = c_rate_points_charge(n)[3][1]
-        y_3_c = c_rate_points_charge(n)[3][2]
-
-        @warn "Using piecewise linear C-rate gradients for charging of $n. This introduces binary variables."
-
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
-
-            cap_charge = capacity(charge(n), t)
-            level_cap = capacity(level(n), t_prev)
-            lower_split_bin = m[:bin_region_charge][n, t, 1]
-            upper_split_bin = m[:bin_region_charge][n, t, 2]
-
-            # Enforce a valid region encoding (the upper split implies the lower split)
-            @constraint(m, upper_split_bin <= lower_split_bin)
-
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_1_c + (level_cap - x_1_c) * lower_split_bin
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] >= x_1_c - x_1_c * (1 - lower_split_bin)
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_2_c + (level_cap - x_2_c) * upper_split_bin
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] >= x_2_c - x_2_c * (1 - upper_split_bin)
-            )
-
-            m_1_charge = (y_1_c - cap_charge) / x_1_c
-            b_1_charge = cap_charge
-            m_2_charge = (y_2_c - y_1_c) / (x_2_c - x_1_c)
-            b_2_charge = y_2_c - m_2_charge * x_2_c
-            m_3_charge = (y_3_c - y_2_c) / (x_3_c - x_2_c)
-            b_3_charge = y_3_c - m_3_charge * x_3_c
-
-            M_1 = max(
-                0.0,
-                cap_charge - min(
-                    m_1_charge * x_1_c + b_1_charge,
-                    m_1_charge * level_cap + b_1_charge,
-                ),
-            )
-            M_2 =
-                max(0.0, cap_charge - min(b_2_charge, m_2_charge * level_cap + b_2_charge))
-            M_3 = max(0.0, cap_charge - min(b_3_charge, m_3_charge * x_2_c + b_3_charge))
-
-            # Region selection:
-            # - lower_split_bin = 0, upper_split_bin = 0 => region 1 (lowest SOC)
-            # - lower_split_bin = 1, upper_split_bin = 0 => region 2 (middle SOC)
-            # - lower_split_bin = 1, upper_split_bin = 1 => region 3 (highest SOC)
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_1_charge * m[:stor_level][n, t_prev] + b_1_charge + lower_split_bin * M_1
-            )
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_2_charge * m[:stor_level][n, t_prev] + b_2_charge +
-                (1 - lower_split_bin) * M_2 +
-                upper_split_bin * M_2
-            )
-            @constraint(
-                m,
-                m[:stor_charge_use][n, t] <=
-                m_3_charge * m[:stor_level][n, t_prev] + b_3_charge +
-                (1 - upper_split_bin) * M_3
-            )
-        end
+    # The region described by the bounds is convex. Every segment inequality is hence valid
+    # for the full range of the storage level and their intersection reproduces the bounds
+    # exactly. No identification of the active segment, and hence no binary variable, is
+    # required.
+    for i ∈ 1:number_segments(bounds)
+        @constraint(m,
+            rate ≤
+            slopes(bounds, i) * cap_rate / cap_lvl * lvl_prev +
+            intercepts(bounds, i) * cap_rate
+        )
     end
+end
+"""
+    constraints_cap_bounds(m, n::LevelDependentRateTES, t, lvl_prev, rate, cap_rate, bounds::StorBounds{ConcaveBounds}, modeltype::EnergyModel)
 
-    ### DISCHARGING ###
+When the region described by the `bounds` is not convex, the active segment is identified
+through one binary variable per segment.
 
-    x_1_d = c_rate_points_discharge(n)[1][1]
-    y_1_d = c_rate_points_discharge(n)[1][2]
+The formulation splits the previous storage level into one auxiliary variable per segment.
+The auxiliary variable of the active segment equals the previous storage level while all
+others are forced to zero. This avoids the introduction of big ``M`` constants and results in
+a tighter linear relaxation than a disjunctive formulation.
 
-    if length(c_rate_points_discharge(n)) == 1
-        @info "Using linear C_rate gradient for discharging of $n."
+The binary and auxiliary variables are created within this function and are hence not
+registered with a name in the model. This avoids variables indexed by the segment number,
+which would differ between the individual nodes.
+"""
+function constraints_cap_bounds(
+    m,
+    n::LevelDependentRateTES,
+    t,
+    lvl_prev,
+    rate,
+    cap_rate,
+    bounds::StorBounds{ConcaveBounds},
+    modeltype::EnergyModel,
+)
+    cap_lvl = capacity(level(n), t)
+    n_seg = number_segments(bounds)
+    # Binary variables identifying the active segment and auxiliary variables for the
+    # previous storage level within the individual segments
+    z = @variable(m, [1:n_seg], Bin)
+    lvl_seg = @variable(m, [1:n_seg], lower_bound = 0)
 
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
+    # Exactly one segment of the bounds is active
+    @constraint(m, sum(z[i] for i ∈ 1:n_seg) == 1)
 
-            m_discharge =
-                (capacity(discharge(n), t) - y_1_d) / (capacity(level(n), t_prev) - x_1_d)
-            b_discharge =
-                capacity(discharge(n), t) - m_discharge * capacity(level(n), t_prev)
+    # The previous storage level is assigned to the active segment, and it must be within the
+    # level range of said segment
+    @constraint(m, sum(lvl_seg[i] for i ∈ 1:n_seg) == lvl_prev)
+    @constraint(m, [i ∈ 1:n_seg],
+        lvl_seg[i] ≥ cap_lvl * level_points(bounds, i) * z[i]
+    )
+    @constraint(m, [i ∈ 1:n_seg],
+        lvl_seg[i] ≤ cap_lvl * level_points(bounds, i + 1) * z[i]
+    )
 
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_discharge * m[:stor_level][n, t_prev] + b_discharge
-            )
-        end
-    elseif length(c_rate_points_discharge(n)) == 2
-        x_2_d = c_rate_points_discharge(n)[2][1]
-        y_2_d = c_rate_points_discharge(n)[2][2]
-
-        @warn "Using piecewise linear C-rate gradients for discharging of $n. This introduces binary variables."
-
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
-
-            cap_discharge = capacity(discharge(n), t)
-            level_cap = capacity(level(n), t_prev)
-            region_bin = m[:bin_region_discharge][n, t, 1]
-
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_1_d + (level_cap - x_1_d) * region_bin
-            )
-            @constraint(m, m[:stor_level][n, t_prev] >= x_1_d - x_1_d * (1 - region_bin))
-
-            m_1_discharge = (cap_discharge - y_1_d) / (level_cap - x_1_d)
-            b_1_discharge = cap_discharge - m_1_discharge * level_cap
-            m_2_discharge = (y_1_d - y_2_d) / (x_1_d - x_2_d)
-            b_2_discharge = y_2_d - m_2_discharge * x_2_d
-
-            M_1 = max(
-                0.0,
-                cap_discharge - min(b_1_discharge, m_1_discharge * x_1_d + b_1_discharge),
-            )
-            M_2 = max(
-                0.0,
-                cap_discharge - min(
-                    m_2_discharge * x_1_d + b_2_discharge,
-                    m_2_discharge * level_cap + b_2_discharge,
-                ),
-            )
-
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_1_discharge * m[:stor_level][n, t_prev] + b_1_discharge +
-                (1 - region_bin) * M_1
-            )
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_2_discharge * m[:stor_level][n, t_prev] + b_2_discharge +
-                region_bin * M_2
-            )
-        end
-    elseif length(c_rate_points_discharge(n)) == 3
-        x_2_d = c_rate_points_discharge(n)[2][1]
-        y_2_d = c_rate_points_discharge(n)[2][2]
-        x_3_d = c_rate_points_discharge(n)[3][1]
-        y_3_d = c_rate_points_discharge(n)[3][2]
-
-        @warn "Using piecewise linear C-rate gradients for discharging of $n. This introduces binary variables."
-
-        for (t_prev, t) ∈ withprev(𝒯)
-            if t_prev === nothing
-                continue
-            end
-
-            cap_discharge = capacity(discharge(n), t)
-            level_cap = capacity(level(n), t_prev)
-            upper_split_bin = m[:bin_region_discharge][n, t, 1]
-            lower_split_bin = m[:bin_region_discharge][n, t, 2]
-
-            # Being in the upper region implies being in the middle/upper combined region
-            @constraint(m, upper_split_bin <= lower_split_bin)
-
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_1_d + (level_cap - x_1_d) * upper_split_bin
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] >= x_1_d - x_1_d * (1 - upper_split_bin)
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] <= x_2_d + (level_cap - x_2_d) * lower_split_bin
-            )
-            @constraint(
-                m,
-                m[:stor_level][n, t_prev] >= x_2_d - x_2_d * (1 - lower_split_bin)
-            )
-
-            m_1_discharge = (cap_discharge - y_1_d) / (level_cap - x_1_d)
-            b_1_discharge = cap_discharge - m_1_discharge * level_cap
-            m_2_discharge = (y_1_d - y_2_d) / (x_1_d - x_2_d)
-            b_2_discharge = y_2_d - m_2_discharge * x_2_d
-            m_3_discharge = (y_2_d - y_3_d) / (x_2_d - x_3_d)
-            b_3_discharge = y_3_d - m_3_discharge * x_3_d
-
-            M_1 = max(
-                0.0,
-                cap_discharge - min(b_1_discharge, m_1_discharge * x_1_d + b_1_discharge),
-            )
-            M_2 = max(
-                0.0,
-                cap_discharge -
-                min(b_2_discharge, m_2_discharge * level_cap + b_2_discharge),
-            )
-            M_3 = max(
-                0.0,
-                cap_discharge - min(
-                    m_3_discharge * x_2_d + b_3_discharge,
-                    m_3_discharge * level_cap + b_3_discharge,
-                ),
-            )
-
-            # Region selection:
-            # - upper_split_bin = 1, lower_split_bin = 1 => region 1 (highest SOC)
-            # - upper_split_bin = 0, lower_split_bin = 1 => region 2 (middle SOC)
-            # - upper_split_bin = 0, lower_split_bin = 0 => region 3 (lowest SOC)
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_1_discharge * m[:stor_level][n, t_prev] + b_1_discharge +
-                (1 - upper_split_bin) * M_1
-            )
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_2_discharge * m[:stor_level][n, t_prev] + b_2_discharge +
-                upper_split_bin * M_2 +
-                (1 - lower_split_bin) * M_2
-            )
-            @constraint(
-                m,
-                m[:stor_discharge_use][n, t] <=
-                m_3_discharge * m[:stor_level][n, t_prev] + b_3_discharge +
-                lower_split_bin * M_3
-            )
-        end
-    end
+    # The rate is limited by the segment that is active
+    @constraint(m,
+        rate ≤ sum(
+            slopes(bounds, i) * cap_rate / cap_lvl * lvl_seg[i] +
+            intercepts(bounds, i) * cap_rate * z[i] for i ∈ 1:n_seg
+        )
+    )
 end

@@ -15,6 +15,7 @@ const EMH = EnergyModelsHeat
 
 # Different introduced types
 include(joinpath("structures", "resource.jl"))
+include(joinpath("structures", "bounds.jl"))
 include(joinpath("structures", "node.jl"))
 include(joinpath("structures", "link.jl"))
 
@@ -37,5 +38,9 @@ export PinchData
 export HeatExchanger
 export AbstractTES, ThermalEnergyStorage, BoundRateTES, LevelDependentRateTES
 export visualize_c_rates
+
+# Export the types describing the level dependent rate bounds
+export StorBoundsType, ConvexBounds, ConcaveBounds
+export StorBounds, ChargeStorBounds, DischargeStorBounds
 
 end
