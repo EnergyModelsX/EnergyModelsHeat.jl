@@ -69,7 +69,7 @@ end
 end
 
 # Test that the fields of a ThermalEnergyStorage are correctly checked
-# - EMB.check_node(n::AbstractTES{T}, 𝒯, modeltype::EnergyModel, check_timeprofiles::Bool)
+# - EMB.check_node_default(n::AbstractTES{T}, 𝒯, modeltype::EnergyModel, check_timeprofiles::Bool)
 @testitem "Checks - ThermalEnergyStorage" setup = [TESTestData] begin
     using EnergyModelsBase
     using TimeStruct
@@ -155,7 +155,8 @@ end
 
     # Test that the warning regarding the time structure is thrown
     msg =
-        "Using `CyclicStrategic` with a `BoundRateTES` and `RepresentativePeriods` " *
+        "Using `CyclicStrategic` with a `BoundRateTES{EnergyModelsBase.CyclicStrategic}` and " *
+        "`RepresentativePeriods` " *
         "results in errors for the calculation of the heat loss. It is not advised " *
         "to utilize this `StorageBehavior`. Use instead `CyclicRepresentative`."
     type = BoundRateTES{CyclicStrategic}
@@ -195,50 +196,110 @@ end
     @test_throws AssertionError check_graph(; type, input = Dict(heat => -0.5))
     @test_throws AssertionError check_graph(; type, output = Dict(heat => -0.5))
 
-    # Test that invalid charge anchor points are caught by the checks
-    # Too many points
-    @test_throws AssertionError check_graph(;
+    # Test that a capacity of zero is caught by the checks, as the c-rate curves are
+    # normalized against the installed capacities
+    @test_throws AssertionError check_graph(; type, charge_cap = FixedProfile(0))
+    @test_throws AssertionError check_graph(; type, level_cap = FixedProfile(0))
+    @test_throws AssertionError check_graph(; type, discharge_cap = FixedProfile(0))
+
+    # Test that invalid breakpoints of the charge curve are caught. They are rejected when
+    # constructing the `StorBounds`, that is before a model is created.
+    # Levels and rates of unequal length
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_charge = [[2.0, 10.0], [6.0, 8.0], [10.0, 6.0], [18.0, 4.0]],
+        levels_charge = [0.1, 0.5],
+        rates_charge = [1.0],
+    )
+    # No breakpoint at all
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_charge = Float64[],
+        rates_charge = Float64[],
     )
     # Levels not strictly ascending
-    @test_throws AssertionError check_graph(;
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_charge = [[10.0, 7.0], [2.0, 10.0]],
+        levels_charge = [0.5, 0.1],
+        rates_charge = [0.7, 1.0],
     )
-    # Level above the installed level capacity (20)
-    @test_throws AssertionError check_graph(;
+    # Duplicated levels
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_charge = [[2.0, 10.0], [25.0, 4.0]],
+        levels_charge = [0.5, 0.5],
+        rates_charge = [0.7, 0.4],
+    )
+    # Level outside of the normalized range [0, 1]
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_charge = [1.5],
+        rates_charge = [0.4],
     )
     # Negative rate
-    @test_throws AssertionError check_graph(;
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_charge = [[2.0, -10.0]],
+        levels_charge = [0.5],
+        rates_charge = [-1.0],
+    )
+    # Rate above the installed capacity
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_charge = [0.5],
+        rates_charge = [1.4],
     )
 
-    # Test that invalid discharge anchor points are caught by the checks
-    # Levels not strictly descending
-    @test_throws AssertionError check_graph(;
+    # Test that invalid breakpoints of the discharge curve are caught
+    # Levels and rates of unequal length
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_discharge = [[2.0, 1.0], [18.0, 5.0]],
+        levels_discharge = [0.1, 0.5],
+        rates_discharge = [0.2],
     )
-    # Level not below the installed level capacity (20)
-    @test_throws AssertionError check_graph(;
+    # No breakpoint at all
+    @test_throws ArgumentError check_graph(;
         type,
-        c_rate_points_discharge = [[20.0, 5.0], [10.0, 3.0]],
+        levels_discharge = Float64[],
+        rates_discharge = Float64[],
+    )
+    # Levels not strictly ascending
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_discharge = [0.5, 0.1],
+        rates_discharge = [0.6, 0.2],
+    )
+    # Duplicated levels
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_discharge = [0.5, 0.5],
+        rates_discharge = [0.2, 0.6],
+    )
+    # Negative level
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_discharge = [-0.5],
+        rates_discharge = [0.6],
+    )
+    # Negative rate
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_discharge = [0.5],
+        rates_discharge = [-0.6],
+    )
+    # Rate above the installed capacity
+    @test_throws ArgumentError check_graph(;
+        type,
+        levels_discharge = [0.5],
+        rates_discharge = [1.4],
     )
 
     # Test that the warning regarding the time structure is thrown
     msg =
-        "Using `CyclicStrategic` with a `LevelDependentRateTES` and `RepresentativePeriods` " *
+        "Using `CyclicStrategic` with a `LevelDependentRateTES{EnergyModelsBase.CyclicStrategic}` " *
+        "and `RepresentativePeriods` " *
         "results in errors for the calculation of the heat loss. It is not advised " *
         "to utilize this `StorageBehavior`. Use instead `CyclicRepresentative`."
     type_cs = LevelDependentRateTES{CyclicStrategic}
     oper = RepresentativePeriods(8760, [0.5, 0.5], SimpleTimes(4, 1))
-    # `match_mode = :any` because building the node also emits the piecewise-region warning
-    # from the constraint builder; we only assert the storage-behavior warning appears.
-    @test_logs (:warn, msg) match_mode = :any check_graph(; type = type_cs, oper)
+    @test_logs (:warn, msg) check_graph(; type = type_cs, oper)
 
     # Set the global again to false
     EnergyModelsBase.TEST_ENV = false

@@ -25,21 +25,24 @@
         output = Dict(heat_use => 1),
         level_charge = 0.125,
         level_discharge = 0.25,
-        c_rate_points_charge = [[2.0, 10.0], [10.0, 7.0], [18.0, 4.0]],
-        c_rate_points_discharge = [[18.0, 5.0], [10.0, 3.0], [2.0, 1.0]],
+        levels_charge = [0.1, 0.5, 0.9],
+        rates_charge = [1.0, 0.7, 0.4],
+        levels_discharge = [0.1, 0.5, 0.9],
+        rates_discharge = [0.2, 0.6, 1.0],
         supply_cap = FixedProfile(0.7),
         oper = SimpleTimes(4, 2),
-    )
-        # Creation of the products vector
-        𝒫 = [power, heat_use, co2]
-
-        # Creation of the time structure and global data
-        𝒯 = TwoLevel(2, 1, oper; op_per_strat = 8)
+        data = ExtensionData[],
         modeltype = OperationalModel(
             Dict(co2 => FixedProfile(10)),
             Dict(co2 => FixedProfile(0)),
             co2,
-        )
+        ),
+    )
+        # Creation of the products vector
+        𝒫 = [power, heat_use, co2]
+
+        # Creation of the time structure
+        𝒯 = TwoLevel(2, 1, oper; op_per_strat = 8)
 
         if type <: ThermalEnergyStorage
             tes = type(
@@ -71,10 +74,13 @@
                 StorCap(discharge_cap),
                 stor_res,
                 heat_loss_factor,
-                c_rate_points_charge,
-                c_rate_points_discharge,
+                levels_charge,
+                rates_charge,
+                levels_discharge,
+                rates_discharge,
                 input,
                 output,
+                data,
             )
         end
 
@@ -248,7 +254,7 @@ end
     end
 end
 
-@testitem "ThermalEnergyStorage" setup = [TESTestData] begin
+@testitem "BoundRateTES" setup = [TESTestData] begin
     using JuMP
     using EnergyModelsBase
     using TimeStruct
@@ -403,13 +409,15 @@ end
 
         # Test the EMHEat extraction functions
         @test EMH.heat_loss_factor(tes) == 0.05
-        @test EMH.c_rate_points_charge(tes) == [[2.0, 10.0], [10.0, 7.0], [18.0, 4.0]]
-        @test EMH.c_rate_points_discharge(tes) == [[18.0, 5.0], [10.0, 3.0], [2.0, 1.0]]
+        @test EMH.level_points(EMH.charge_bounds(tes)) == [0.0, 0.1, 0.5, 0.9, 1.0]
+        @test EMH.rate_points(EMH.charge_bounds(tes)) == [1.0, 1.0, 0.7, 0.4, 0.0]
+        @test EMH.level_points(EMH.discharge_bounds(tes)) == [0.0, 0.1, 0.5, 0.9, 1.0]
+        @test EMH.rate_points(EMH.discharge_bounds(tes)) == [0.0, 0.2, 0.6, 1.0, 1.0]
     end
 
     @testset "LevelDependentRateTES - Constructor" begin
-        c_charge = [[2.0, 10.0], [10.0, 7.0], [18.0, 4.0]]
-        c_discharge = [[18.0, 5.0], [10.0, 3.0], [2.0, 1.0]]
+        bounds_c = ChargeStorBounds([0.1, 0.5, 0.9], [1.0, 0.7, 0.4])
+        bounds_d = DischargeStorBounds([0.1, 0.5, 0.9], [0.2, 0.6, 1.0])
         tes_1 = LevelDependentRateTES{CyclicRepresentative}(
             "TES",
             StorCap(FixedProfile(10)),
@@ -417,8 +425,8 @@ end
             StorCap(FixedProfile(5)),
             heat_use,
             0.05,
-            c_charge,
-            c_discharge,
+            bounds_c,
+            bounds_d,
             Dict(heat_use => 1),
             Dict(heat_use => 1),
             ExtensionData[],
@@ -430,8 +438,8 @@ end
             StorCap(FixedProfile(5)),
             heat_use,
             0.05,
-            c_charge,
-            c_discharge,
+            bounds_c,
+            bounds_d,
             Dict(heat_use => 1),
             Dict(heat_use => 1),
         )
@@ -442,8 +450,8 @@ end
             StorCap(FixedProfile(5)),
             heat_use,
             0.05,
-            c_charge,
-            c_discharge,
+            bounds_c,
+            bounds_d,
             Dict(heat_use => 1),
             Dict(heat_use => 1),
             ExtensionData[],
@@ -451,6 +459,32 @@ end
         for field ∈ fieldnames(LevelDependentRateTES)
             @test getproperty(tes_1, field) == getproperty(tes_2, field)
             @test getproperty(tes_1, field) == getproperty(tes_3, field)
+        end
+
+        # The convenience constructor creates the identical bounds from the breakpoints
+        tes_4 = LevelDependentRateTES(
+            "TES",
+            StorCap(FixedProfile(10)),
+            StorCap(FixedProfile(20)),
+            StorCap(FixedProfile(5)),
+            heat_use,
+            0.05,
+            [0.1, 0.5, 0.9],
+            [1.0, 0.7, 0.4],
+            [0.1, 0.5, 0.9],
+            [0.2, 0.6, 1.0],
+            Dict(heat_use => 1),
+            Dict(heat_use => 1),
+        )
+        for (bnd_4, bnd) ∈ (
+            (EMH.charge_bounds(tes_4), bounds_c),
+            (EMH.discharge_bounds(tes_4), bounds_d),
+        )
+            @test typeof(bnd_4) == typeof(bnd)
+            @test EMH.level_points(bnd_4) == EMH.level_points(bnd)
+            @test EMH.rate_points(bnd_4) == EMH.rate_points(bnd)
+            @test EMH.slopes(bnd_4) == EMH.slopes(bnd)
+            @test EMH.intercepts(bnd_4) == EMH.intercepts(bnd)
         end
     end
 
@@ -474,9 +508,8 @@ end
     end
 
     @testset "LevelDependentRateTES - Constraints-capacity" begin
-        # The auxiliary region-selection binaries are declared
-        @test haskey(object_dictionary(m), :bin_region_charge)
-        @test haskey(object_dictionary(m), :bin_region_discharge)
+        # No binary variables are created, as both curves describe a convex region
+        @test num_constraints(m, VariableRef, MOI.ZeroOne) == 0
 
         # The installed capacities are respected
         @test all(value.(m[:stor_level][tes, t]) ≤ capacity(level(tes), t) + 1e-6 for t ∈ 𝒯)
@@ -489,53 +522,187 @@ end
             t ∈ 𝒯
         )
 
-        # The used charge and discharge rates never exceed the theoretical c-rate curve
-        # evaluated at the storage level of the previous operational period. The curves are
-        # recomputed here independently from the anchor points, so this checks that the
-        # constraints reproduce the intended state-of-charge dependent limits.
-        pts_c = EMH.c_rate_points_charge(tes)
-        pts_d = EMH.c_rate_points_discharge(tes)
-
-        # Maximum charge rate at level `x`: piecewise line from (0, cap) through the ascending
-        # anchor points.
-        function charge_curve(x, cap)
-            x1, y1 = pts_c[1]
-            seg1 = (y1 - cap) / x1 * x + cap
-            length(pts_c) == 1 && return seg1
-            x2, y2 = pts_c[2]
-            seg2 = (y2 - y1) / (x2 - x1) * (x - x2) + y2
-            length(pts_c) == 2 && return x ≤ x1 ? seg1 : seg2
-            x3, y3 = pts_c[3]
-            seg3 = (y3 - y2) / (x3 - x2) * (x - x3) + y3
-            return x ≤ x1 ? seg1 : (x ≤ x2 ? seg2 : seg3)
-        end
-
-        # Maximum discharge rate at level `x`: piecewise line from (cap_level, cap) through the
-        # descending anchor points.
-        function discharge_curve(x, cap, cap_level)
-            x1, y1 = pts_d[1]
-            seg1 = (cap - y1) / (cap_level - x1) * (x - cap_level) + cap
-            length(pts_d) == 1 && return seg1
-            x2, y2 = pts_d[2]
-            seg2 = (y1 - y2) / (x1 - x2) * (x - x2) + y2
-            length(pts_d) == 2 && return x ≥ x1 ? seg1 : seg2
-            x3, y3 = pts_d[3]
-            seg3 = (y2 - y3) / (x2 - x3) * (x - x3) + y3
-            return x ≥ x1 ? seg1 : (x ≥ x2 ? seg2 : seg3)
-        end
+        # The used charge and discharge rates never exceed the c-rate curve evaluated at the
+        # storage level of the previous operational period. The check covers **every**
+        # operational period, including the first one of each substructure, in which the
+        # previous level follows from the cyclic constraint of `CyclicRepresentative`, that
+        # is the level of the last operational period of the same strategic period.
+        prev_level(t_prev, t_inv) = isnothing(t_prev) ? lvl[last(t_inv)] : lvl[t_prev]
 
         @test all(
             value(m[:stor_charge_use][tes, t]) ≤
-            charge_curve(lvl[t_prev], capacity(charge(tes), t)) + 1e-6 for
-            (t_prev, t) ∈ withprev(𝒯) if !isnothing(t_prev)
+            EMH.bound_value(
+                EMH.charge_bounds(tes),
+                prev_level(t_prev, t_inv) / capacity(level(tes), t),
+            ) * capacity(charge(tes), t) + 1e-6 for
+            t_inv ∈ 𝒯ᴵⁿᵛ for (t_prev, t) ∈ withprev(t_inv)
         )
         @test all(
             value(m[:stor_discharge_use][tes, t]) ≤
-            discharge_curve(
-                lvl[t_prev],
-                capacity(discharge(tes), t),
-                capacity(level(tes), t_prev),
-            ) + 1e-6 for (t_prev, t) ∈ withprev(𝒯) if !isnothing(t_prev)
+            EMH.bound_value(
+                EMH.discharge_bounds(tes),
+                prev_level(t_prev, t_inv) / capacity(level(tes), t),
+            ) * capacity(discharge(tes), t) + 1e-6 for
+            t_inv ∈ 𝒯ᴵⁿᵛ for (t_prev, t) ∈ withprev(t_inv)
         )
     end
+end
+
+# Test that the level dependent rate bounds are correctly created for both shapes of the
+# c-rate curves
+# - EMH.constraints_cap_bounds(m, n::LevelDependentRateTES, t, lvl_prev, rate, cap_rate, bounds::StorBounds, modeltype::EnergyModel)
+@testitem "LevelDependentRateTES - Bound shapes" setup = [TESTestData] begin
+    using JuMP
+    using EnergyModelsBase
+    using TimeStruct
+    const EMH = EnergyModelsHeat
+
+    type = LevelDependentRateTES
+
+    # A curve whose rate declines ever more steeply describes a convex region and hence
+    # requires no binary variables, while a curve that drops steeply and then flattens out
+    # describes a non-convex region and requires one binary variable per segment.
+    conv_c = ChargeStorBounds([0.5], [0.6])
+    conc_c = ChargeStorBounds([0.1, 0.5], [0.5, 0.45])
+    @test isa(conv_c, StorBounds{ConvexBounds})
+    @test isa(conc_c, StorBounds{ConcaveBounds})
+    @test EMH.number_bin(conv_c) == 0
+    @test EMH.number_bin(conc_c) == EMH.number_segments(conc_c)
+
+    for (levels_charge, rates_charge) ∈ (([0.5], [0.6]), ([0.1, 0.5], [0.5, 0.45]))
+        m, case, modeltype = TESTestData.tes_test_case(;
+            type,
+            levels_charge,
+            rates_charge,
+            levels_discharge = [0.5],
+            rates_discharge = [0.8],
+        )
+        optimize!(m)
+        @test termination_status(m) == MOI.OPTIMAL
+
+        tes = get_nodes(case)[2]
+        𝒯 = get_time_struct(case)
+        𝒯ᴵⁿᵛ = strategic_periods(𝒯)
+        lvl = Dict(t => value(m[:stor_level][tes, t]) for t ∈ 𝒯)
+
+        # Binary variables are only created if the curve requires them
+        @test num_constraints(m, VariableRef, MOI.ZeroOne) ==
+              EMH.number_bin(EMH.charge_bounds(tes)) * length(collect(𝒯))
+
+        # The charge rate respects the curve in **every** operational period, including the
+        # first one of each strategic period, in which the previous level follows from the
+        # cyclic constraint
+        prev_level(t_prev, t_inv) = isnothing(t_prev) ? lvl[last(t_inv)] : lvl[t_prev]
+        @test all(
+            value(m[:stor_charge_use][tes, t]) ≤
+            EMH.bound_value(
+                EMH.charge_bounds(tes),
+                prev_level(t_prev, t_inv) / capacity(level(tes), t),
+            ) * capacity(charge(tes), t) + 1e-6 for
+            t_inv ∈ 𝒯ᴵⁿᵛ for (t_prev, t) ∈ withprev(t_inv)
+        )
+    end
+end
+
+# Test that the c-rate curves are both respected and reachable, for a curve that requires
+# binary variables and for one that does not. The discharge capacity is small, so that the
+# storage can only cover the demand peak if it keeps a high level. Without the curve, the
+# model would discharge the peak from a low level. With a too tight curve, the realised rate
+# would stay below the curve.
+# - EMH.constraints_cap_bounds(m, n::LevelDependentRateTES, t, lvl_prev, rate, cap_rate, bounds::StorBounds, modeltype::EnergyModel)
+@testitem "LevelDependentRateTES - Binding limits" setup = [TESTestData] begin
+    using JuMP
+    using EnergyModelsBase
+    using TimeStruct
+    const EMH = EnergyModelsHeat
+
+    for (levels_discharge, rates_discharge, bound_type) ∈ (
+        ([0.5], [0.8], ConvexBounds),
+        ([0.5], [0.1], ConcaveBounds),
+    )
+        m, case, modeltype = TESTestData.tes_test_case(;
+            type = LevelDependentRateTES,
+            heat_loss_factor = 0.01,
+            discharge_cap = FixedProfile(1),
+            levels_discharge,
+            rates_discharge,
+        )
+        optimize!(m)
+        @test termination_status(m) == MOI.OPTIMAL
+
+        tes = get_nodes(case)[2]
+        𝒯 = get_time_struct(case)
+        @test isa(EMH.discharge_bounds(tes), StorBounds{bound_type})
+
+        # Bound on the discharge rate evaluated at the level of the previous period
+        lvl = Dict(t => value(m[:stor_level][tes, t]) for t ∈ 𝒯)
+        bound(t_prev, t_inv, t) =
+            EMH.bound_value(
+                EMH.discharge_bounds(tes),
+                (isnothing(t_prev) ? lvl[last(t_inv)] : lvl[t_prev]) /
+                capacity(level(tes), t),
+            ) * capacity(discharge(tes), t)
+        rate_bound = [
+            (value(m[:stor_discharge_use][tes, t]), bound(t_prev, t_inv, t)) for
+            t_inv ∈ strategic_periods(𝒯) for (t_prev, t) ∈ withprev(t_inv)
+        ]
+
+        # The discharge rate never exceeds the curve
+        @test all(rate ≤ b + 1e-6 for (rate, b) ∈ rate_bound)
+        # The curve is reachable: in at least one period the rate is exactly on the curve
+        @test any(b > 1e-3 && isapprox(rate, b; atol = 1e-6) for (rate, b) ∈ rate_bound)
+    end
+end
+
+# Test that a LevelDependentRateTES can be used within an `InvestmentModel` as long as it does
+# not include investment data, and that investment data is rejected
+# - EMB.check_node_data(n::LevelDependentRateTES, data::InvestmentData, 𝒯, modeltype::AbstractInvestmentModel, check_timeprofiles::Bool)
+@testitem "LevelDependentRateTES - Investments" setup = [TESTestData] begin
+    using JuMP
+    using EnergyModelsBase
+    using EnergyModelsInvestments
+    using TimeStruct
+    const EMH = EnergyModelsHeat
+
+    co2 = TESTestData.co2
+    modeltype = InvestmentModel(
+        Dict(co2 => FixedProfile(10)),
+        Dict(co2 => FixedProfile(0)),
+        co2,
+        0.07,
+    )
+
+    # Without investment data, the node keeps its own variables and constraints instead of
+    # falling back to the methods of a standard storage node
+    m, case, _ = TESTestData.tes_test_case(;
+        type = LevelDependentRateTES,
+        modeltype,
+        levels_discharge = [0.5],
+        rates_discharge = [0.1],
+    )
+    optimize!(m)
+    @test termination_status(m) == MOI.OPTIMAL
+    tes = get_nodes(case)[2]
+    @test num_constraints(m, VariableRef, MOI.ZeroOne) ==
+          EMH.number_bin(EMH.discharge_bounds(tes)) * length(collect(get_time_struct(case)))
+    @test EMH.number_bin(EMH.discharge_bounds(tes)) > 0
+
+    # Investment data is rejected by the checks of the `EnergyModelsInvestments` extension
+    EnergyModelsBase.TEST_ENV = true
+    inv_data = [
+        StorageInvData(
+            level = NoStartInvData(
+                FixedProfile(10),
+                FixedProfile(50),
+                ContinuousInvestment(FixedProfile(0), FixedProfile(50)),
+                UnlimitedLife(),
+            ),
+        ),
+    ]
+    @test_throws AssertionError TESTestData.tes_test_case(;
+        type = LevelDependentRateTES,
+        modeltype,
+        data = inv_data,
+    )
+    EnergyModelsBase.TEST_ENV = false
 end
