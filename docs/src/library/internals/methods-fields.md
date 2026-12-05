@@ -35,6 +35,22 @@ EMH.level_discharge
 EMH.level_charge
 ```
 
+## [`LevelDependentRateTES`](@id lib-int-met_field-leveldependentratetes)
+
+```@docs
+EMH.charge_bounds
+EMH.discharge_bounds
+```
+
+## [`StorBounds`](@id lib-int-met_field-storbounds)
+
+```@docs
+EMH.level_points
+EMH.rate_points
+EMH.slopes
+EMH.intercepts
+```
+
 ## [`HeatExchanger`](@id lib-int-met_field-heatexchanger)
 
 ## [`PinchData`](@id lib-int-met_field-pinchdata)

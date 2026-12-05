@@ -11,7 +11,6 @@ Pages = ["methods-EMB.md"]
 ```@docs
 EMB.create_link
 EMB.variables_link
-EMB.variables_node
 ```
 
 ## [Constraint methods](@id lib-int-met_emb-con)
@@ -27,6 +26,7 @@ EMB.constraints_flow_out
 
 ```@docs
 EMB.check_node
+EMB.check_node_default
 EMB.check_link
 ```
 

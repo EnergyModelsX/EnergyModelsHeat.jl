@@ -2,19 +2,14 @@
 
 ## Unreleased
 
-### New thermal energy storage node
+### New subtype for thermal energy storage
 
-* Introduced the `AbstractTES` node `LevelDependentRateTES`, the most advanced thermal energy
-  storage node, with state-of-charge dependent charge and discharge rate limits described by
-  one to three c-rate anchor points per direction (piecewise-linear with binary region
-  selection), including documentation, checks, and tests.
-  The node is restricted to `OperationalModel`.
-
-### Other changes
-
-* Added the function `visualize_c_rates` for plotting the theoretical c-rate curves, provided
-  through a `Plots` package extension (`ext/PlotsExt.jl`) so the core package keeps no hard
-  plotting dependency.
+* Introduced a new `AbstractTES` type `LevelDependentRateTES` whose maximum charge and discharge rates depend on the storage level.
+  The rate limits are piecewise linear curves with an arbitrary number of breakpoints, given as fractions of the installed capacities.
+  Curves that describe a convex region require no binary variables, while all other curves require binary variables, which can increase the solution time.
+* `LevelDependentRateTES` nodes cannot include investments, but they can be used within an `InvestmentModel` or a receding horizon model.
+  When using `RepresentativePeriods`, only `CyclicRepresentative` is supported as storage behavior.
+* The rate limits of a node can be plotted with the function `visualize_c_rates` when `Plots` is loaded.
 
 ## Version 0.2.0 (2026-04-14)
 

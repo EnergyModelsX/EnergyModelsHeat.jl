@@ -30,12 +30,6 @@ HeatExchanger
 EnergyModelsHeat.DirectHeatUpgrade
 ```
 
-## [Functions](@id lib-pub-functions)
-
-```@docs
-EnergyModelsHeat.visualize_c_rates
-```
-
 !!! todo "Changes"
     Once exported, remove `EnergyModelsHeat.` in front of `DirectHeatUpgrade`
 
@@ -48,9 +42,21 @@ PinchData
 ### [Auxiliary types](@id lib-pub-aux-types)
 
 ```@docs
+StorBoundsType
+ConvexBounds
+ConcaveBounds
+StorBounds
 ```
 
 !!! todo "Changes"
     To be added, once docstrings are written:
     - `EqualMassFlows`
     - `DifferentMassFlows`
+
+## [Functions](@id lib-pub-functions)
+
+```@docs
+ChargeStorBounds
+DischargeStorBounds
+visualize_c_rates
+```
