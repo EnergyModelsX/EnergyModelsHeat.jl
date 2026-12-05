@@ -10,9 +10,9 @@ Pkg.instantiate()
 using EnergyModelsBase
 using EnergyModelsHeat
 using JuMP
+using PrettyTables
 using TimeStruct
 using HiGHS
-using DataFrames
 # Loading `Plots` activates the `visualize_c_rates` plotting extension of EnergyModelsHeat
 using Plots
 
@@ -24,7 +24,7 @@ const TS = TimeStruct
     generate_level_dependent_tes_example()
 
 Generate the data for an example consisting of an electricity source, an electric boiler, a
-[`LevelDependentRateTES`](@ref) and a heat demand. The boiler converts electricity to heat,
+`LevelDependentRateTES` and a heat demand. The boiler converts electricity to heat,
 which can either be delivered directly to the demand or stored in the thermal energy storage.
 
 The storage uses state-of-charge dependent charge and discharge rate limits: charging gets
@@ -64,16 +64,6 @@ function generate_level_dependent_tes_example()
         10, 10, 12, 15, 20, 30, 35, 28, 18, 12, 8, 6,
     ])
 
-    ### Thermal energy storage parameters ###
-    charge_capacity = 30
-    level_capacity = 100
-    discharge_capacity = 40
-    # Anchor points [storage level, maximum rate]: charging slows down as the storage fills,
-    # in ascending level order
-    c_rate_points_charge = [[10.0, 30.0], [50.0, 20.0], [100.0, 10.0]]
-    # Discharging slows down as the storage empties, in descending level order
-    c_rate_points_discharge = [[75.0, 40.0], [50.0, 20.0], [25.0, 15.0]]
-
     # Create the individual nodes: an electricity source (1), an electric boiler (2),
     # a heat demand (3) and the thermal energy storage (4).
     nodes = [
@@ -100,15 +90,21 @@ function generate_level_dependent_tes_example()
         ),
         LevelDependentRateTES{CyclicRepresentative}(
             "thermal energy storage",
-            StorCap(FixedProfile(charge_capacity)),     # Installed charge rate in MW
-            StorCap(FixedProfile(level_capacity)),      # Installed storage capacity in MWh
-            StorCap(FixedProfile(discharge_capacity)),  # Installed discharge rate in MW
-            Heat,                                       # Stored resource
-            0.01,                                       # Heat loss factor (fraction per period)
-            c_rate_points_charge,
-            c_rate_points_discharge,
-            Dict(Heat => 1),                            # Input resource and input ratio
-            Dict(Heat => 1),                            # Output resource and output ratio
+            StorCap(FixedProfile(30)),      # Installed charge rate in MW
+            StorCap(FixedProfile(100)),     # Installed storage capacity in MWh
+            StorCap(FixedProfile(40)),      # Installed discharge rate in MW
+            Heat,                           # Stored resource
+            0.01,                           # Heat loss factor (fraction per period)
+            # Breakpoints of the charge curve, as fractions of the installed capacities.
+            # Charging slows down as the storage fills up.
+            [0.1, 0.5],                     # Storage levels of the breakpoints
+            [1.0, 2 / 3],                   # Maximum charge rates at these levels
+            # Breakpoints of the discharge curve. Discharging slows down as the storage
+            # empties. The levels are given in ascending order, as for the charge curve.
+            [0.25, 0.5, 0.75],              # Storage levels of the breakpoints
+            [0.375, 0.5, 1.0],              # Maximum discharge rates at these levels
+            Dict(Heat => 1),                # Input resource and input ratio
+            Dict(Heat => 1),                # Output resource and output ratio
         ),
     ]
 
@@ -120,85 +116,156 @@ function generate_level_dependent_tes_example()
         Direct("storage-demand", nodes[4], nodes[3], Linear()),
     ]
 
-    ### c-rate curves visualization ###
-    # `visualize_c_rates` becomes available through the Plots extension of EnergyModelsHeat.
-    # It shows the theoretical (dis-)charge curves the chosen anchor points produce.
-    visualize_c_rates(
-        charge_capacity,
-        discharge_capacity,
-        level_capacity,
-        c_rate_points_charge,
-        c_rate_points_discharge,
-    )
-
     # Input data structure
     case = Case(T, products, [nodes, links], [[get_nodes, get_links]])
     return case, model
 end
 
 """
-    process_results(m, case)
+    process_level_dependent_tes_results(m, case)
 
-Collect the storage results into a `DataFrame` and plot the realised charge and discharge
-rates against the state of charge, illustrating the state-of-charge dependent rate limits.
+Return a `TimeStruct` table with the storage level of the previous operational period and the
+realised charge and discharge rates of the thermal energy storage.
+
+The rate limits of an operational period are evaluated at the storage level of the previous
+period. As the node uses `CyclicRepresentative`, the previous level of the first operational
+period is the level of the last operational period.
 """
-function process_results(m, case)
-    # Extract the nodes and resources from the data
-    _, _, _, tes = get_nodes(case)
-    Heat = get_products(case)[2]
+function process_level_dependent_tes_results(m, case)
+    # Extract the node, the resource, and the time structure from the data
+    tes = get_nodes(case)[4]                        # Extract the thermal energy storage
+    Heat = get_products(case)[2]                    # Extract the required resource
     𝒯 = get_time_struct(case)
     periods = collect(𝒯)
 
-    # The rate limit in period t depends on the level at the end of the previous period
-    level = [value(m[:stor_level][tes, t]) for t ∈ periods]
-    prev_level = vcat(0.0, level[1:(end-1)])
-    charge = [value(m[:flow_in][tes, t, Heat]) for t ∈ periods]
-    discharge = [value(m[:flow_out][tes, t, Heat]) for t ∈ periods]
-
-    results = DataFrame(
-        period = 1:length(periods),
-        prev_level = prev_level,
-        charge = charge,
-        discharge = discharge,
+    stor_lvl = JuMP.Containers.rowtable(            # Storage level
+        value,
+        m[:stor_level][tes, periods];
+        header = [:t, :level],
+    )
+    charge = JuMP.Containers.rowtable(              # Charge rate
+        value,
+        m[:flow_in][tes, periods, Heat];
+        header = [:t, :rate],
+    )
+    discharge = JuMP.Containers.rowtable(           # Discharge rate
+        value,
+        m[:flow_out][tes, periods, Heat];
+        header = [:t, :rate],
     )
 
-    p = plot(layout = (1, 2), size = (1200, 500), legend = :topright)
+    # The rate limits are evaluated at the level of the previous operational period. The
+    # storage cycles within the strategic period, so the previous level of the first
+    # operational period is the level of the last one.
+    prev_level = vcat(stor_lvl[end].level, [con.level for con ∈ stor_lvl[1:(end-1)]])
+
+    # Set up the individual named tuples as a single named tuple
+    table = [
+        (
+            t = repr(con_1.t),
+            prev_level = round(lvl, digits = 2),
+            charge = round(con_2.rate, digits = 2),
+            discharge = round(con_3.rate, digits = 2),
+        ) for (con_1, lvl, con_2, con_3) ∈ zip(stor_lvl, prev_level, charge, discharge)
+    ]
+    return table
+end
+
+"""
+    plot_level_dependent_tes_results(table, tes, t)
+
+Return a figure with the realised charge and discharge rates plotted against the storage level
+of the previous operational period, together with the c-rate curves that bound them.
+
+Including the curves shows directly which of the realised rates are limited by the state of
+charge.
+"""
+function plot_level_dependent_tes_results(table, tes, t)
+    # Breakpoints of the c-rate curves, scaled with the installed capacities of period `t`
+    cap_lvl = capacity(level(tes), t)
+    lvl_c = EMH.level_points(EMH.charge_bounds(tes)) .* cap_lvl
+    rate_c = EMH.rate_points(EMH.charge_bounds(tes)) .* capacity(charge(tes), t)
+    lvl_d = EMH.level_points(EMH.discharge_bounds(tes)) .* cap_lvl
+    rate_d = EMH.rate_points(EMH.discharge_bounds(tes)) .* capacity(discharge(tes), t)
+
+    p = plot(
+        layout = (1, 2),
+        size = (1200, 550),
+        legend = :outertop,
+        left_margin = 8Plots.mm,
+        bottom_margin = 8Plots.mm,
+    )
+    plot!(p[1], lvl_c, rate_c; label = "Bound", linewidth = 2, linecolor = :black)
     scatter!(
         p[1],
-        results.prev_level,
-        results.charge,
-        label = "Charge",
+        [row.prev_level for row ∈ table],
+        [row.charge for row ∈ table];
+        label = "Realised",
         markercolor = :red,
-        xlabel = "State of charge",
-        ylabel = "Rate",
-        title = "Charge rate vs state of charge",
+        xlabel = "Storage level of the previous period [MWh]",
+        ylabel = "Charge rate [MW]",
+        title = "Charge rate",
     )
+    plot!(p[2], lvl_d, rate_d; label = "Bound", linewidth = 2, linecolor = :black)
     scatter!(
         p[2],
-        results.prev_level,
-        results.discharge,
-        label = "Discharge",
+        [row.prev_level for row ∈ table],
+        [row.discharge for row ∈ table];
+        label = "Realised",
         markercolor = :blue,
-        xlabel = "State of charge",
-        ylabel = "Rate",
-        title = "Discharge rate vs state of charge",
+        xlabel = "Storage level of the previous period [MWh]",
+        ylabel = "Discharge rate [MW]",
+        title = "Discharge rate",
     )
-    return results, p
+    return p
 end
 
 # Generate the case and model data and run the model
 case, model = generate_level_dependent_tes_example()
-m = EMB.create_model(case, model)
-
-@info "Solving the model..."
 optimizer = optimizer_with_attributes(
     HiGHS.Optimizer,
     MOI.Silent() => true,
     "mip_rel_gap" => 0.01,
 )
-set_optimizer(m, optimizer)
-optimize!(m)
+m = run_model(case, model, optimizer)
 
-results, combined_plot = process_results(m, case)
+tes = get_nodes(case)[4]
+table = process_level_dependent_tes_results(m, case)
+
+@info(
+    "Operational periods 1-8:\n" *
+    "The storage is charged during the cheap night hours. The charge rate is reduced once the\n" *
+    "storage level exceeds the first breakpoint of the charge curve, so filling the storage\n" *
+    "takes longer the fuller it already is."
+)
+pretty_table(table[1:8])
+
+@info(
+    "Operational periods 9-16:\n" *
+    "The storage covers the end of the morning peak in periods 9 and 10. As the level drops,\n" *
+    "the discharge curve reduces the rate that is available, which is why the storage is not\n" *
+    "emptied at once. It is recharged during the cheaper midday hours, again at a rate that\n" *
+    "declines as it fills up."
+)
+pretty_table(table[9:16])
+
+@info(
+    "Operational periods 17-24:\n" *
+    "The evening peak is covered from the storage. The discharge curve bends towards zero as\n" *
+    "the storage empties, so the last periods only deliver small amounts. The level is brought\n" *
+    "back to its starting value because the node uses `CyclicRepresentative`."
+)
+pretty_table(table[17:24])
+
+# Inspect the c-rate curves that the chosen breakpoints produce. This is helpful before
+# solving a model, as it shows the limits the storage will be subject to.
+curves = EMH.visualize_c_rates(tes, first(get_time_struct(case)))
+
+# Compare the realised rates against the curves that bound them
+results = plot_level_dependent_tes_results(table, tes, first(get_time_struct(case)))
+
 # Skip the interactive display when the example is run as part of the automated tests
-haskey(ENV, "EMX_TEST") || display(combined_plot)
+if !haskey(ENV, "EMX_TEST")
+    display(curves)
+    display(results)
+end

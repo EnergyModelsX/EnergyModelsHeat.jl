@@ -1,5 +1,4 @@
 [deps]
-DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 EnergyModelsBase = "5d7e687e-f956-46f3-9045-6f5a5fd49f50"
 EnergyModelsHeat = "ad1b8b27-e232-4da9-b498-bea9c19a30d7"
 HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
