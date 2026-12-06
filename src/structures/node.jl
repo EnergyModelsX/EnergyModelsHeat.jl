@@ -504,11 +504,13 @@ to limit heat exchange to equal mass flow in the two circuits.
 
 # Fields
 - **`id`** is the name/identifier of the node.
-- **`cap::TimeProfile`** is the installed capacity.
-- **`opex_var::TimeProfile`** is the variable operating expense per energy unit produced.
+- **`cap::TimeProfile`** is the installed capacity. The capacity utilization is the input of
+  the driving force divided by its conversion value.
+- **`opex_var::TimeProfile`** is the variable operating expense per unit of capacity utilization.
 - **`opex_fixed::TimeProfile`** is the fixed operating expense.
-- **`input::Dict{<:Resource, <:Real}`** are the input `Resource`s with conversion value `Real`.
-  Valid inputs are: one heat resource and one power resource.
+- **`input::Dict{<:Resource, <:Real}`** are the input `Resource`s with conversion value
+  `Real`. Valid inputs are one heat resource and one driving force (any other resource).
+  The conversion value of the heat resource is not used.
 - **`output::Dict{<:Resource, <:Real}`** are the generated `Resource`s with conversion value
   `Real`. Valid output is a single heat resource.
 - **`data::Vector{<:ExtensionData}`** is the additional data (*e.g.*, for emissions). The
