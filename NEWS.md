@@ -1,5 +1,13 @@
 # Release Notes
 
+## Version 0.2.3 (2026-12-13)
+
+### `EnergyModelsInputs` extension
+
+* Added the extension `EMInpExt` for reading `ResourceHeat`, `HeatPump`, `ThermalEnergyStorage`, `BoundRateTES`, and `DHPipe` from input files of `EnergyModelsInputs` and writing them (requires `EnergyModelsInputs` v0.9), moved from `EnergyModelsInputs`.
+* The heat loss factor of a `BoundRateTES` is written to input files.
+* Added `HeatExchanger` and `DirectHeatUpgrade` to the extension.
+
 ## Version 0.2.2 (2026-12-01)
 
 ### Bugfixes

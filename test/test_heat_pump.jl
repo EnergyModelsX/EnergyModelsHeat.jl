@@ -406,4 +406,59 @@
             @test objective_value(m) ≈ -(57.6 + 0.4 + 60 + 4 + 2 * (121.5 + 30 + 4) + 70)
         end
     end
+
+    # Test that a `HeatPump` can be read from and written to input files
+    @testset "Input processing" begin
+        # Test that the node is created from the input data
+        # - EMInp.create_single_node(node_type::Type{HeatPump}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading" begin
+            case, modeltype = hp_case()
+            case_data = EMInp.CaseData(get_time_struct(case), get_products(case), modeltype)
+            hp_data = Dict(
+                "type" => "HeatPump",
+                "capacity" => 3,
+                "minimum_load" => 0.2,
+                "temperature_source" => 29.475,
+                "temperature_sink" => 90,
+                "carnot_efficiency" => 0.5,
+                "resource_heat" => "Heat_surplus",
+                "resource_driving_force" => "Power",
+                "OPEX_variable" => 1,
+                "OPEX_fixed" => 2,
+                "output" => Dict("Heat_usable" => 1),
+            )
+            args = ("heat pump", hp_data, case_data, BaseStoryline(), modeltype)
+            hp = EMInp.create_single_node(EMInp.NODE_MAP["HeatPump"], args...)
+
+            # Compare the heat pump with the heat pump of the case
+            n_ref = get_nodes(case)[3]
+            fnames = fieldnames(HeatPump)
+            @test all(getproperty(hp, f) == getproperty(n_ref, f) for f ∈ fnames)
+        end
+
+        # Test that the node is written to and read from input files
+        # - EMInp.input_map(node::HeatPump)
+        @testset "Writing" begin
+            # Write the case and read it again
+            case, modeltype = hp_case()
+            𝒯 = get_time_struct(case)
+            dir = mktempdir()
+            create_input_files(case, modeltype, dir; casename = "case_hp")
+            case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_hp"))
+            hp = only(filter(x -> isa(x, HeatPump), get_nodes(case_inp)))
+
+            # Compare the heat pump with the heat pump of the case
+            @test capacity(hp) == FixedProfile(3)
+            @test opex_var(hp) == FixedProfile(1)
+            @test opex_fixed(hp) == FixedProfile(2)
+            @test Dict(p => outputs(hp, p) for p ∈ outputs(hp)) == Dict(heat_use => 1)
+            @test node_data(hp) == ExtensionData[]
+            @test EMH.cap_lower_bound(hp) == 0.2
+            @test EMH.t_source(hp) == FixedProfile(29.475)
+            @test EMH.t_sink(hp) == FixedProfile(90)
+            @test EMH.eff_carnot(hp) == FixedProfile(0.5)
+            @test EMH.heat_in_resource(hp) == heat_sur
+            @test EMH.driving_force_resource(hp) == power
+        end
+    end
 end

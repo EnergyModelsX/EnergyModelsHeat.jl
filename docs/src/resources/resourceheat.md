@@ -23,3 +23,5 @@ Thermal energy has the special feature that the quality or usefulness of the ene
 !!! tip "Constant temperatures"
     If the constant for supply and return is not changing, it is also possible to provide a number as input.
     This is achieved through a constructor.
+
+The fields in input files are described in the Section *[`ResourceHeat`](@ref how_to-inp-ResourceHeat)* of the page on input files.

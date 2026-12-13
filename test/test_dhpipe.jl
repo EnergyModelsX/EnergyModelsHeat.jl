@@ -346,4 +346,58 @@
             @test objective_value(m) ≈ -(649.6 + 91.9) atol = TEST_ATOL
         end
     end
+
+    # Test that a `DHPipe` can be read from and written to input files
+    @testset "Input processing" begin
+        # Test that the link is created from the input data with the id `from-to`
+        # - EMInp.create_single_link(link_type::Type{DHPipe}, from::EMB.Node, to::EMB.Node, link_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading" begin
+            case, modeltype = pipe_case()
+            src, snk = get_nodes(case)
+            case_data = EMInp.CaseData(get_time_struct(case), get_products(case), modeltype)
+            pipe_data = Dict(
+                "type" => "DHPipe",
+                "from" => "heat source",
+                "to" => "heat demand",
+                "formulation" => "Linear",
+                "capacity" => 0.8,
+                "pipeline_length" => 1000.0,
+                "pipeline_loss_factor" => 0.25e-6,
+                "temperature_ground" => 10.0,
+                "resource_heat" => "DHheat",
+            )
+            args = (src, snk, pipe_data, case_data, BaseStoryline(), modeltype)
+            pipe = EMInp.create_single_link(EMInp.LINK_MAP["DHPipe"], args...)
+
+            # Compare the pipe with the pipe of the case
+            l_ref = get_links(case)[1]
+            @test pipe.id == "heat source-heat demand"
+            @test all(
+                getproperty(pipe, f) == getproperty(l_ref, f)
+            for f ∈ fieldnames(DHPipe) if f ≠ :id)
+        end
+
+        # Test that the link is written to and read from input files
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::DHPipe)
+        @testset "Writing" begin
+            # Write the case and read it again
+            case, modeltype = pipe_case()
+            𝒯 = get_time_struct(case)
+            dir = mktempdir()
+            create_input_files(case, modeltype, dir; casename = "case_pipe")
+            case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_pipe"))
+            pipe = only(get_links(case_inp))
+
+            # Compare the pipe with the pipe of the case
+            @test isa(pipe, DHPipe)
+            @test (pipe.from.id, pipe.to.id) == ("heat source", "heat demand")
+            @test formulation(pipe) == Linear()
+            @test capacity(pipe) == FixedProfile(0.8)
+            @test link_data(pipe) == ExtensionData[]
+            @test EMH.pipe_length(pipe) == 1000.0
+            @test EMH.pipe_loss_factor(pipe) == 0.25e-6
+            @test EMH.resource_heat(pipe) == heat
+            @test EMH.t_ground(pipe) == FixedProfile(10.0)
+        end
+    end
 end

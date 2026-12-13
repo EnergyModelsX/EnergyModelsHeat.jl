@@ -61,6 +61,8 @@ The strict assumption of [`EqualMassFlows`](@ref) enforces that the mass flow of
   It is in general a design parameter that impacts the size of the heat exchanger and how much heat can be recovered from the hot stream.
   It has to be non-negative.
 
+The fields in input files are described in the Sections *[`HeatExchanger`](@ref how_to-inp-HeatExchanger)* and *[`DirectHeatUpgrade`](@ref how_to-inp-DirectHeatUpgrade)* of the page on input files.
+
 ## [Mathematical description](@id nodes-HeatExchanger-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

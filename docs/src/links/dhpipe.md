@@ -72,6 +72,8 @@ The following additional fields are included for [`DHPipe`](@ref) links:
   !!! note "Constructor for `DHPipe`"
       The field `data` is not required as we include a constructor when the value is excluded.
 
+The fields in input files are described in the Section *[`DHPipe`](@ref how_to-inp-DHPipe)* of the page on input files.
+
 ## [Mathematical description](@id links-DHPipe-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

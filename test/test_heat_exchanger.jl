@@ -572,4 +572,90 @@
             end
         end
     end
+
+    # Test that an `AbstractHeatExchanger` can be read from and written to input files
+    @testset "Input processing" begin
+        # Declare the input data of the node of the case
+        hx_data = Dict(
+            "capacity" => 100,
+            "OPEX_variable" => 0,
+            "OPEX_fixed" => 0,
+            "output" => Dict("Usable heat" => 1),
+            "delta_T_min" => 5,
+        )
+        input_data = Dict(
+            HeatExchanger => Dict("Surplus heat" => 1),
+            DirectHeatUpgrade => Dict("Surplus heat" => 1, "Power" => 1),
+        )
+
+        # Test that the nodes are created from the input data with their assumption
+        # - EMInp.create_single_node(node_type::Union{Type{HeatExchanger},Type{DirectHeatUpgrade}}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading - $(nameof(el_type))" for el_type ∈ el_types
+            @testset "$(nameof(assumption))" for assumption ∈ assumptions
+                case, modeltype = hx_case(; el_type, assumption)
+                𝒫 = get_products(case)
+                case_data = EMInp.CaseData(get_time_struct(case), 𝒫, modeltype)
+                inp_data = Dict(
+                    "type" => string(nameof(el_type)),
+                    "assumptions_type" => string(nameof(assumption)),
+                    "input" => input_data[el_type],
+                    hx_data...,
+                )
+                node_type = EMInp.NODE_MAP[string(nameof(el_type))]
+                args = ("element", inp_data, case_data, BaseStoryline(), modeltype)
+                n = EMInp.create_single_node(node_type, args...)
+
+                # Compare the node with the node of the case
+                n_ref = get_nodes(case)[1]
+                @test typeof(n) == typeof(n_ref)
+                @test all(
+                    getproperty(n, f) == getproperty(n_ref, f)
+                for f ∈ fieldnames(el_type))
+            end
+        end
+
+        # Test that a missing assumption results in `DifferentMassFlows` and that an
+        # unknown assumption throws an error
+        # - EMInp.create_single_node(node_type::Union{Type{HeatExchanger},Type{DirectHeatUpgrade}}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        @testset "Reading - assumption" begin
+            case, modeltype = hx_case()
+            case_data = EMInp.CaseData(get_time_struct(case), get_products(case), modeltype)
+            inp_data = Dict("input" => input_data[HeatExchanger], hx_data...)
+            args = ("element", inp_data, case_data, BaseStoryline(), modeltype)
+            n = EMInp.create_single_node(HeatExchanger, args...)
+            @test typeof(n) == HeatExchanger{DifferentMassFlows,Int}
+
+            inp_data["assumptions_type"] = "SameMassFlows"
+            args = ("element", inp_data, case_data, BaseStoryline(), modeltype)
+            @test_throws ArgumentError EMInp.create_single_node(HeatExchanger, args...)
+        end
+
+        # Test that the nodes are written to and read from input files with the type
+        # parameters of the assumption and of the minimum temperature difference
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::EMH.AbstractHeatExchanger)
+        @testset "Writing - $(nameof(el_type))" for el_type ∈ el_types
+            @testset "$(nameof(assumption)) - $(num_type)" for
+                assumption ∈ assumptions, num_type ∈ [Int, Float64]
+                # Write the case and read it again
+                delta_t_min = num_type(5)
+                case, modeltype = hx_case(; el_type, assumption, delta_t_min)
+                𝒯 = get_time_struct(case)
+                dir = mktempdir()
+                create_input_files(case, modeltype, dir; casename = "case_hx")
+                case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_hx"))
+                𝒩_inp = get_nodes(case_inp)
+                n = only(filter(x -> isa(x, EMH.AbstractHeatExchanger), 𝒩_inp))
+
+                # Compare the node with the node of the case
+                @test typeof(n) == el_type{assumption,num_type}
+                @test capacity(n) == FixedProfile(100)
+                @test opex_var(n) == FixedProfile(0)
+                @test opex_fixed(n) == FixedProfile(0)
+                @test Dict(p.id => inputs(n, p) for p ∈ inputs(n)) == input_data[el_type]
+                @test Dict(p.id => outputs(n, p) for p ∈ outputs(n)) == hx_data["output"]
+                @test node_data(n) == ExtensionData[]
+                @test n.delta_t_min == 5
+            end
+        end
+    end
 end
